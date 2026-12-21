@@ -1,0 +1,146 @@
+import XCTest
+import PDFKit
+@testable import Leaf
+
+@MainActor
+final class LeafTests: XCTestCase {
+    func sample() throws -> Book {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
+        return try Importer.load(url)
+    }
+    func testSplitAndRestoration() throws {
+        let r = Reader()
+        _ = r.view
+        let w = NSWindow(contentRect: NSRect(x:0,y:0,width:1060,height:752), styleMask:[.titled,.fullSizeContentView], backing:.buffered,defer:false)
+        w.contentViewController = r
+        w.setContentSize(NSSize(width:1060,height:752))
+        w.contentView?.layoutSubtreeIfNeeded()
+        let book = try sample()
+        let t = Tab(book)
+        r.tabs = [t]
+        r.select(t)
+        r.toggleSplit()
+        XCTAssertTrue(r.panes[0].view.document === r.panes[1].view.document)
+        XCTAssertEqual(t.active,1)
+        XCTAssertEqual(r.panes[0].pageIndex,0)
+        r.pdf.go(to: try XCTUnwrap(book.pdf.page(at: 2)))
+        XCTAssertEqual(r.panes[1].pageIndex,2)
+        XCTAssertEqual(r.panes[0].pageIndex,0)
+        r.zoom(1)
+        XCTAssertGreaterThan(r.panes[1].view.scaleFactor,r.panes[0].view.scaleFactor)
+        r.zoom(0)
+        let second = Tab(book)
+        r.tabs.append(second)
+        r.select(second)
+        XCTAssertNil(r.panes[1].view.document)
+        r.select(t)
+        XCTAssertEqual(r.panes[1].pageIndex,2)
+        XCTAssertEqual(r.panes[0].pageIndex,0)
+        XCTAssertTrue(r.tabLine.subviews.compactMap { $0 as? Button }.filter { !$0.title.isEmpty }.count == 3)
+        r.toggleThumbs()
+        XCTAssertFalse(r.sidebar.isHidden)
+        r.full = true
+        r.sync()
+        XCTAssertTrue(r.hiddenBars)
+        r.hover(NSPoint(x:150,y:8))
+        XCTAssertFalse(r.hiddenBars)
+        r.full = false
+        r.toggleFocus()
+        XCTAssertTrue(r.sidebar.isHidden)
+        r.toggleFocus()
+        r.orient(false)
+        XCTAssertFalse(r.split.isVertical)
+        r.merge(keeping: 0)
+        XCTAssertEqual(t.views.count,1)
+        for layout in ReadingLayout.allCases {
+            r.layout(layout)
+            XCTAssertEqual(r.pdf.displayMode,layout.mode)
+            XCTAssertEqual(r.pdf.displayDirection,layout == .horizontal ? .horizontal : .vertical)
+        }
+        r.close(second)
+        r.close(t)
+        XCTAssertFalse(r.welcome.isHidden)
+    }
+
+    func testTwoFilesAndWelcome() throws {
+        let r = Reader()
+        _ = r.view
+        r.root.frame = NSRect(x: 0,y: 0,width: 890,height: 600)
+        let first = Tab(try sample())
+        let epub = URL(fileURLWithPath:#filePath).deletingLastPathComponent().appendingPathComponent("Fixture.epub")
+        let second = try Importer.load(epub)
+        r.tabs = [first]
+        r.select(first)
+        r.showBeside(Position(book:second))
+        XCTAssertTrue(r.panes[1].view.document === second.pdf)
+        XCTAssertFalse(r.panes[0].view.document === second.pdf)
+        r.select(nil)
+        XCTAssertTrue(r.split.isHidden)
+        XCTAssertFalse(r.welcome.back.isHidden)
+        r.welcome.back.invoke()
+        XCTAssertTrue(r.tab === first)
+        XCTAssertFalse(r.split.isHidden)
+        r.activate(0)
+        r.merge(keeping:0)
+        XCTAssertTrue(r.pdf.document === first.views[0].book.pdf)
+    }
+
+    func testFloatingControlsAndDashboard() throws {
+        let r = Reader()
+        _ = r.view
+        let w = NSWindow(contentRect:NSRect(x:0,y:0,width:900,height:680),styleMask:[.titled,.fullSizeContentView],backing:.buffered,defer:false)
+        w.contentViewController = r
+        w.setContentSize(NSSize(width:900,height:680))
+        let book = try sample()
+        r.welcome.display([book.url])
+        r.root.layoutSubtreeIfNeeded()
+        XCTAssertEqual(r.welcome.content.subviews.count,1)
+        let t = Tab(book)
+        r.tabs = [t]
+        r.select(t)
+        r.root.layoutSubtreeIfNeeded()
+        XCTAssertEqual(r.split.frame.maxY,r.root.bounds.maxY,accuracy:0.1)
+        XCTAssertLessThan(r.tools.frame.maxY,r.split.frame.maxY)
+        XCTAssertTrue(r.tools.frame.intersects(r.split.frame))
+        XCTAssertEqual(r.welcome.content.subviews.count,0)
+        r.home.invoke()
+        XCTAssertFalse(r.welcome.isHidden)
+    }
+
+    func testImports() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+        defer { try? FileManager.default.removeItem(at:dir) }
+        for ext in ["txt","md","rtf","doc","docx","odt"] {
+            let url = dir.appendingPathComponent("Example."+ext)
+            let source = NSAttributedString(string:"Example text for Leaf")
+            if let type = Importer.rich[ext] {
+                try source.data(from:NSRange(location:0,length:source.length),documentAttributes:[.documentType:type]).write(to:url)
+            } else {
+                try "# Example text for Leaf\n\n**Second** line".write(to:url, atomically:true,encoding:.utf8)
+            }
+            let book = try Importer.load(url)
+            XCTAssertTrue(book.pdf.string?.contains("Example") == true,ext)
+        }
+        let page = try XCTUnwrap(try sample().pdf.page(at:0))
+        let image = page.thumbnail(of:CGSize(width:120,height:160),for:.mediaBox)
+        let bmp = try XCTUnwrap(NSBitmapImageRep(data:try XCTUnwrap(image.tiffRepresentation)))
+        for (ext,format) in [("png",NSBitmapImageRep.FileType.png),("jpeg",.jpeg),("tiff",.tiff),("gif",.gif)] {
+            let url = dir.appendingPathComponent("Example."+ext)
+            try XCTUnwrap(bmp.representation(using:format,properties:[:])).write(to:url)
+            XCTAssertEqual(try Importer.load(url).pdf.pageCount,1)
+        }
+        let bad = dir.appendingPathComponent("bad.epub")
+        try Data(repeating:1,count:512).write(to:bad)
+        XCTAssertThrowsError(try Importer.load(bad))
+    }
+
+    func testEPUBOrder() throws {
+        let url = URL(fileURLWithPath:#filePath).deletingLastPathComponent().appendingPathComponent("Fixture.epub")
+        let book = try Importer.load(url)
+        let str = try XCTUnwrap(book.pdf.string)
+        XCTAssertTrue(str.contains("Chapter One"))
+        XCTAssertTrue(str.contains("Chapter Two"))
+        XCTAssertLessThan(try XCTUnwrap(str.range(of:"One")?.lowerBound),try XCTUnwrap(str.range(of:"Two")?.lowerBound))
+    }
+}

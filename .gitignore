@@ -1,0 +1,13 @@
+.DS_Store
+Build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+/Leaf 2.xcodeproj/
+*.xcresult/
+*.xcarchive/
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.provisionprofile

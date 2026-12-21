@@ -1,0 +1,468 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		18F47B2DEE302A489A1ABBE6 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A82DF029ECFC067D3F0BC5FA /* main.swift */; };
+		1C8BCCC01A50BAFBE341DA11 /* Reader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4234E1FCC54B59E0CC95420C /* Reader.swift */; };
+		2CC3D84973F8CFF56655068C /* Previews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 617EADD5E33AFEFAD750C2C3 /* Previews.swift */; };
+		3C0EE620E28C18201FB055E2 /* Pane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D1969AEEC68EFCA3CA24D1 /* Pane.swift */; };
+		3FBD2B625FB47B98874B0F78 /* LeafTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B87B5FD18AF1194C219D5D /* LeafTests.swift */; };
+		5B1C989E5A03BED953CF8E24 /* LeafIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C899E4173D9E844AEE013173 /* LeafIcon.icon */; };
+		5E52AD2BBA3E3728DB34341F /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0970BEEE29E67E37AB24EC0 /* Controls.swift */; };
+		5F3A178EB27CE6CCF4B0C3AD /* Import.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D84164910B39AD209908CD0 /* Import.swift */; };
+		63B9F617B15B469E65734B2C /* Fixture.epub in Resources */ = {isa = PBXBuildFile; fileRef = 7309B6534213E2E858050F49 /* Fixture.epub */; };
+		992C30126D975EB4D45B0014 /* Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49200AF9836BD79D1D6D32E7 /* Welcome.swift */; };
+		E263B5BF3F5ED5890F76EFDE /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CE238A4B09A4E2900215E3 /* Files.swift */; };
+		F050D2546D26782D395FABF0 /* Tabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26B1A7850140C5CBDE9B18EB /* Tabs.swift */; };
+		F6DAF2C00FE0FA7E1EF5F99A /* EPUB.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6485E4217D16FEF4F2877431 /* EPUB.swift */; };
+		FB18168BDC6EA7802B2C21B1 /* Emblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C31FB92A3D5F944C5153B39E /* Emblem.swift */; };
+		FC92C676A86CD759DB918920 /* First Pages.pdf in Resources */ = {isa = PBXBuildFile; fileRef = 2D42055658C552A315F1D802 /* First Pages.pdf */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D93F239949C766D176ED2D7D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 73A66D198EB406AF2DB43537 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 769C6C86EF978AF3BD344B5C;
+			remoteInfo = Leaf;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0331BF2AD642ADB82DC28846 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		07CE238A4B09A4E2900215E3 /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Files.swift; sourceTree = "<group>"; };
+		0D84164910B39AD209908CD0 /* Import.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Import.swift; sourceTree = "<group>"; };
+		26B1A7850140C5CBDE9B18EB /* Tabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tabs.swift; sourceTree = "<group>"; };
+		2D42055658C552A315F1D802 /* First Pages.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "First Pages.pdf"; sourceTree = "<group>"; };
+		4234E1FCC54B59E0CC95420C /* Reader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reader.swift; sourceTree = "<group>"; };
+		49200AF9836BD79D1D6D32E7 /* Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Welcome.swift; sourceTree = "<group>"; };
+		617EADD5E33AFEFAD750C2C3 /* Previews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Previews.swift; sourceTree = "<group>"; };
+		6485E4217D16FEF4F2877431 /* EPUB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUB.swift; sourceTree = "<group>"; };
+		67BC30D06622F9291DA78759 /* Leaf.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Leaf.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		68DAB62F4F69F4FB32F5F799 /* LeafTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LeafTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7309B6534213E2E858050F49 /* Fixture.epub */ = {isa = PBXFileReference; path = Fixture.epub; sourceTree = "<group>"; };
+		96D1969AEEC68EFCA3CA24D1 /* Pane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pane.swift; sourceTree = "<group>"; };
+		A82DF029ECFC067D3F0BC5FA /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		C31FB92A3D5F944C5153B39E /* Emblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emblem.swift; sourceTree = "<group>"; };
+		C899E4173D9E844AEE013173 /* LeafIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = LeafIcon.icon; sourceTree = "<group>"; };
+		D0970BEEE29E67E37AB24EC0 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		E4B87B5FD18AF1194C219D5D /* LeafTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeafTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		210A2004C8B331BC2DE64002 /* Leaf */ = {
+			isa = PBXGroup;
+			children = (
+				D0970BEEE29E67E37AB24EC0 /* Controls.swift */,
+				C31FB92A3D5F944C5153B39E /* Emblem.swift */,
+				6485E4217D16FEF4F2877431 /* EPUB.swift */,
+				07CE238A4B09A4E2900215E3 /* Files.swift */,
+				2D42055658C552A315F1D802 /* First Pages.pdf */,
+				0D84164910B39AD209908CD0 /* Import.swift */,
+				0331BF2AD642ADB82DC28846 /* Info.plist */,
+				C899E4173D9E844AEE013173 /* LeafIcon.icon */,
+				A82DF029ECFC067D3F0BC5FA /* main.swift */,
+				96D1969AEEC68EFCA3CA24D1 /* Pane.swift */,
+				617EADD5E33AFEFAD750C2C3 /* Previews.swift */,
+				4234E1FCC54B59E0CC95420C /* Reader.swift */,
+				26B1A7850140C5CBDE9B18EB /* Tabs.swift */,
+				49200AF9836BD79D1D6D32E7 /* Welcome.swift */,
+			);
+			path = Leaf;
+			sourceTree = "<group>";
+		};
+		29297EC67F0B2D66153E1A13 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				67BC30D06622F9291DA78759 /* Leaf.app */,
+				68DAB62F4F69F4FB32F5F799 /* LeafTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B1E338CADA3DAC0EE34F076C /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7309B6534213E2E858050F49 /* Fixture.epub */,
+				E4B87B5FD18AF1194C219D5D /* LeafTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		E18449014F787EC2FDB92C60 = {
+			isa = PBXGroup;
+			children = (
+				210A2004C8B331BC2DE64002 /* Leaf */,
+				B1E338CADA3DAC0EE34F076C /* Tests */,
+				29297EC67F0B2D66153E1A13 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0F4308D30DAD728E419EAAAA /* LeafTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A5234E501934F46128C1204D /* Build configuration list for PBXNativeTarget "LeafTests" */;
+			buildPhases = (
+				6BA7A707906A26B0F26260E5 /* Sources */,
+				BF0A1676FE61C21ADFB24A81 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				977DA0739AA465540E8F456E /* PBXTargetDependency */,
+			);
+			name = LeafTests;
+			packageProductDependencies = (
+			);
+			productName = LeafTests;
+			productReference = 68DAB62F4F69F4FB32F5F799 /* LeafTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		769C6C86EF978AF3BD344B5C /* Leaf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2CDB440F20A532DFD5C0BD53 /* Build configuration list for PBXNativeTarget "Leaf" */;
+			buildPhases = (
+				44EE57EB42AF40CA404463E3 /* Sources */,
+				C98ACB3B0B18156D83E0604B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Leaf;
+			packageProductDependencies = (
+			);
+			productName = Leaf;
+			productReference = 67BC30D06622F9291DA78759 /* Leaf.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		73A66D198EB406AF2DB43537 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0F4308D30DAD728E419EAAAA = {
+						ProvisioningStyle = Manual;
+					};
+					769C6C86EF978AF3BD344B5C = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 1A2A2803F75CC9E06E126F21 /* Build configuration list for PBXProject "Leaf" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E18449014F787EC2FDB92C60;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 29297EC67F0B2D66153E1A13 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				769C6C86EF978AF3BD344B5C /* Leaf */,
+				0F4308D30DAD728E419EAAAA /* LeafTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BF0A1676FE61C21ADFB24A81 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				63B9F617B15B469E65734B2C /* Fixture.epub in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C98ACB3B0B18156D83E0604B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC92C676A86CD759DB918920 /* First Pages.pdf in Resources */,
+				5B1C989E5A03BED953CF8E24 /* LeafIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		44EE57EB42AF40CA404463E3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E52AD2BBA3E3728DB34341F /* Controls.swift in Sources */,
+				F6DAF2C00FE0FA7E1EF5F99A /* EPUB.swift in Sources */,
+				FB18168BDC6EA7802B2C21B1 /* Emblem.swift in Sources */,
+				E263B5BF3F5ED5890F76EFDE /* Files.swift in Sources */,
+				5F3A178EB27CE6CCF4B0C3AD /* Import.swift in Sources */,
+				3C0EE620E28C18201FB055E2 /* Pane.swift in Sources */,
+				2CC3D84973F8CFF56655068C /* Previews.swift in Sources */,
+				1C8BCCC01A50BAFBE341DA11 /* Reader.swift in Sources */,
+				F050D2546D26782D395FABF0 /* Tabs.swift in Sources */,
+				992C30126D975EB4D45B0014 /* Welcome.swift in Sources */,
+				18F47B2DEE302A489A1ABBE6 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BA7A707906A26B0F26260E5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3FBD2B625FB47B98874B0F78 /* LeafTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		977DA0739AA465540E8F456E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 769C6C86EF978AF3BD344B5C /* Leaf */;
+			targetProxy = D93F239949C766D176ED2D7D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2181481EB53ADCDE145ADEAB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.artush.LeafReader.Tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leaf.app/Contents/MacOS/Leaf";
+			};
+			name = Release;
+		};
+		54D6BDAE11E519BEF34ED068 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = LeafIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Leaf/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.artush.LeafReader;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		9B41EE8E9FEA147E3926D253 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.artush.LeafReader.Tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leaf.app/Contents/MacOS/Leaf";
+			};
+			name = Debug;
+		};
+		A11A7FC07E43E2AD01EE2A53 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		ABCC06B8E8FF7B8F984C584E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = LeafIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Leaf/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.artush.LeafReader;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		D9708EA041276BFAFF01BEF6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1A2A2803F75CC9E06E126F21 /* Build configuration list for PBXProject "Leaf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D9708EA041276BFAFF01BEF6 /* Debug */,
+				A11A7FC07E43E2AD01EE2A53 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2CDB440F20A532DFD5C0BD53 /* Build configuration list for PBXNativeTarget "Leaf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ABCC06B8E8FF7B8F984C584E /* Debug */,
+				54D6BDAE11E519BEF34ED068 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A5234E501934F46128C1204D /* Build configuration list for PBXNativeTarget "LeafTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B41EE8E9FEA147E3926D253 /* Debug */,
+				2181481EB53ADCDE145ADEAB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 73A66D198EB406AF2DB43537 /* Project object */;
+}

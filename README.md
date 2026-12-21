@@ -1,0 +1,72 @@
+# Leaf
+
+Leaf is a minimalist document reader for macOS. Open a PDF twice, keep a reference page in one pane, and scroll through the rest in the other. Each pane has its own layout, zoom and scroll position.
+
+![Leaf showing pages one and three of the same PDF side by side, with a thumbnail sidebar](Docs/reading.png)
+
+Built with Swift, AppKit and PDFKit. Leaf runs on macOS 14 or later and has no third-party runtime dependencies.
+
+## Get started
+
+Clone the repository on a Mac with Xcode 26 or later. The project was tested with Xcode 27.3.
+
+```sh
+git clone https://github.com/artush6/Leaf.git
+cd Leaf
+open Leaf.xcodeproj
+```
+
+Select the **Leaf** scheme and **My Mac**, then press **⌘R**. Choose **Try a sample** and press **⌘D** to open the same document in both panes.
+
+## Reading
+
+Choose **Open File**, drop files into the window, or reopen a recent item on the welcome screen. **Help → First Pages** opens a four-page sample. Click the house button or press ⌘N to return to Recent Files. Switch between grid and list views or sort by name. Hover a file to pin it, or right-click it to open it beside your current tab. Recent files use macOS’s per-app history and native Quick Look previews. Pins are stored separately and stay until you unpin them. **File → Clear Recent Documents** clears the list.
+
+| Action | Shortcut |
+| --- | --- |
+| Welcome screen / return to open tabs | ⌘N / Esc |
+| Open files in tabs | ⌘O |
+| Open another file in a split | ⇧⌘O |
+| Split the current document or keep the active side | ⌘D |
+| Toggle thumbnails | ⌥⌘1 |
+| Find / next / previous | ⌘F / ⌘G / ⇧⌘G |
+| Jump to a page | ⌘L |
+| Zoom in / out / fit page / fit width | ⌘+ / ⌘− / ⌘0 / ⌘9 |
+| Next / previous tab | Control Tab / Control Shift Tab |
+| Focus / full screen | ⇧⌘F / Control ⌘F |
+| Close tab | ⌘W |
+
+Click a pane or its title to target it. The underline marks the active side. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace either document. Right-click the split button to stack panes or swap them. Drag the divider to adjust their sizes.
+
+Right-click a tab title to duplicate, move, close other tabs or compare it with the current document. Scroll the tab strip or use the overflow menu when the bar fills up.
+
+In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
+
+## File support
+
+- PDFs use PDFKit directly. Encrypted PDFs can prompt for a password. Scans require an existing text layer for search.
+- TXT, basic Markdown, RTF, DOC, DOCX and ODT open as paginated text previews. Word and rich-text layout, tables, graphics and fonts can differ from their source.
+- DRM-free EPUB files use the book's spine order and XHTML text. Illustrations, custom CSS, DRM and fixed-layout books are outside this preview's scope.
+- PNG, JPEG, HEIC, HEIF, WebP, GIF, BMP and TIFF use ImageIO. TIFF supports multiple pages. Animations display the first frame. Image previews have a 4096-pixel long-edge limit.
+- To bound conversion work, regular text imports are limited to 24 MiB. EPUB files have a 128 MiB archive limit, 8 MiB per extracted entry and a 24 MB total chapter limit.
+
+The reader never overwrites source files. Imports are local. Tabs use two reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
+
+## Development
+
+The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding source files. The icon and sample are checked in. To regenerate them, concatenate `Leaf/Emblem.swift` and `Tools/Icon.swift` into one Swift script and run it from the project root. Run `python3 Tools/guide.py` with ReportLab installed to regenerate the sample.
+
+```sh
+xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' test
+xcodebuild -project Leaf.xcodeproj -scheme Leaf -configuration Release -derivedDataPath DerivedData build
+```
+
+The build produces `DerivedData/Build/Products/Release/Leaf.app`. The app uses local ad hoc signing for development.
+
+## Contributing
+
+Bug reports and pull requests are welcome. For rendering issues, include your macOS version, the file format and steps to reproduce the issue. Please use a sample document that is safe to share publicly.
+
+## License
+
+Leaf is available under the [MIT License](LICENSE).
