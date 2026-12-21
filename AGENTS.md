@@ -1,0 +1,80 @@
+# Leaf: rules for coding agents
+
+Leaf is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No third-party dependencies, no network, no backend.
+
+This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
+
+| Read | When you need to know |
+|---|---|
+| [Docs/ARCHITECTURE.md](Docs/ARCHITECTURE.md) | How the app is put together: window, reader, panes, chrome, settings, threads, build |
+| [Docs/CODEBASE_MAP.md](Docs/CODEBASE_MAP.md) | Which file does what, and recipes for common changes |
+| [Docs/DATA_FLOW.md](Docs/DATA_FLOW.md) | What happens when a file opens, and everything Leaf stores |
+| [Docs/DECISIONS.md](Docs/DECISIONS.md) | Why things are the way they are, and what not to undo lightly |
+
+## Commands
+
+Run from the repository root. Xcode 26 or later (tested with 27.3). The app targets macOS 14.
+
+| What | Command |
+|---|---|
+| Regenerate the Xcode project (after adding, moving or deleting files, or editing `project.yml`) | `xcodegen generate` |
+| Build | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' build` |
+| Test (XCTest, `Tests/LeafTests.swift`) | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' test` |
+| Release build | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -configuration Release -derivedDataPath DerivedData build` (app at `DerivedData/Build/Products/Release/Leaf.app`) |
+| Regenerate the app icon (overwrites the icon PNG; path updated after the folder move, not re-run since) | `cat Leaf/Brand/Emblem.swift Tools/Icon.swift > /tmp/icon.swift && swift /tmp/icon.swift` |
+| Regenerate the sample PDF | `python3 Tools/guide.py` (needs ReportLab; not re-verified recently) |
+
+`xcodebuild` prints CoreDevice and CoreSimulator plugin errors on some machines; they are harmless for a macOS build. There is no linter; the bar is a clean build with no new warnings and green tests.
+
+## Layout
+
+```
+Leaf/
+  App/          Launch, window, menus (main.swift, AppDelegate.swift, App+Menus.swift)
+  Reader/       The reading screen: Reader (the window's controller), panes, header, layout, chrome, files, session
+  Tabs/         Tab model, the tab strip and tab menus
+  Thumbnails/   The floating page-thumbnail sidebar
+  Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
+  Settings/     Preferences (every stored setting) and the Settings window
+  Import/       Turning files into PDFDocuments (Importer, EPUB); no UI
+  Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
+  Brand/        The emblem drawing (also used to render the icon)
+  Resources/    Info.plist, the sample PDF, the icon (LeafIcon.icon)
+Tests/          XCTest suite and its EPUB fixture
+Tools/          Icon renderer and sample-PDF generator (not part of the app)
+Docs/           These docs and the README screenshot
+project.yml     XcodeGen spec; Leaf.xcodeproj is generated from it and checked in
+```
+
+## Where new code goes
+
+- **A new screen or panel** gets its own folder under `Leaf/` (like `Welcome/`, `Thumbnails/`).
+- **New reader behavior** goes in a `Reader+<Concern>.swift` extension in `Reader/` (or `Tabs/` for tab behavior), not in `Reader.swift`, which is already near its size limit.
+- **A new setting**: add a property to `Settings/Preferences.swift`, a row in `Settings/SettingsWindowController.swift`, and react in `Reader/Reader+Preferences.swift`. Never read `UserDefaults` for a setting anywhere else.
+- **A reusable control or visual primitive** goes in `Design/`. Feature-specific views stay in their feature folder.
+- **A new file format** goes in `Import/` and must not touch AppKit views.
+
+## File rules
+
+- One main type per file, named after it. Extensions of a big type are `Type+Concern.swift`.
+- Aim for under ~300 lines; past ~400, split by responsibility.
+- `private` by default; widen only when another file needs it.
+- Use SF Symbols for icons; check a name exists on macOS 14 or give a fallback (`Button.setIcon(_:fallback:)`).
+- Every animation goes through `Design/Motion.swift` (`Motion.run`, `appear`, `grow`, `press`, `transition`) so Reduce Motion is respected in one place.
+- Colors come from `Design/Palette.swift`; don't hard-code new grays.
+- Glass surfaces use `Design/Glass.swift` (Liquid Glass on macOS 26, blur before that).
+- After adding or moving files run `xcodegen generate`, or the new file is not compiled.
+
+## Keeping the docs true
+
+Update them in the same change as the code:
+
+| You changed | Update |
+|---|---|
+| A folder, feature, file or command | This file (Layout, Commands, Where new code goes) and Docs/CODEBASE_MAP.md |
+| Who owns what, threading, the build, window chrome | Docs/ARCHITECTURE.md |
+| Anything stored (UserDefaults keys, session format) or how a file gets opened | Docs/DATA_FLOW.md |
+| A choice someone could undo by mistake | Add an entry to Docs/DECISIONS.md. Never rewrite an old entry; mark it superseded |
+| What a user sees or does (shortcuts, settings, formats) | README.md |
+
+Write for a person who doesn't know the code: say what something does and why, in plain words, and name the file.

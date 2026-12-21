@@ -20,7 +20,7 @@ Select the **Leaf** scheme and **My Mac**, then press **⌘R**. Choose **Try a s
 
 ## Reading
 
-Choose **Open File**, drop files into the window, or reopen a recent item on the welcome screen. **Help → First Pages** opens a four-page sample. Click the house button or press ⌘N to return to Recent Files. Switch between grid and list views or sort by name. Hover a file to pin it, or right-click it to open it beside your current tab. Recent files use macOS’s per-app history and native Quick Look previews. Pins are stored separately and stay until you unpin them. **File → Clear Recent Documents** clears the list.
+Choose **Open File**, drop files into the window, or reopen a recent item on the welcome screen. **Help → First Pages** opens a four-page sample. Click the grid button at the top left or press ⌘N to return to Recent Files. Switch between grid and list views or sort by name. Hover a file to pin it, or right-click it to open it beside your current tab. Recent files use macOS’s per-app history and native Quick Look previews. Pins are stored separately and stay until you unpin them. **File → Clear Recent Documents** clears the list.
 
 | Action | Shortcut |
 | --- | --- |
@@ -29,6 +29,7 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Open another file in a split | ⇧⌘O |
 | Split the current document or keep the active side | ⌘D |
 | Toggle thumbnails | ⌥⌘1 |
+| Settings | ⌘, |
 | Find / next / previous | ⌘F / ⌘G / ⇧⌘G |
 | Jump to a page | ⌘L |
 | Zoom in / out / fit page / fit width | ⌘+ / ⌘− / ⌘0 / ⌘9 |
@@ -40,7 +41,17 @@ Click a pane or its title to target it. The underline marks the active side. Eac
 
 Right-click a tab title to duplicate, move, close other tabs or compare it with the current document. Scroll the tab strip or use the overflow menu when the bar fills up.
 
-In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
+In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The header sits on the same line as the window buttons, and pages scroll underneath it. The header groups and the floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. Animations follow the system's Reduce Motion setting. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
+
+## Settings
+
+Open **Leaf → Settings…** (⌘,). Changes apply immediately and are kept between launches.
+
+- **Appearance**: follow the system, or always light or dark.
+- **Reopen tabs from last time**: on by default. At launch Leaf reopens the tabs you had open when you quit, on the same pages, with the same layouts and splits. Files that were moved or deleted are skipped.
+- **Tab bar**: *Compact* sizes each tab to its title; *Wide* lets the tabs share the whole bar.
+- **Layout for new tabs**: the layout a newly opened document starts in.
+- **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The same choices are in the layout menu and under the thumbnails.
 
 ## File support
 
@@ -54,7 +65,9 @@ The reader never overwrites source files. Imports are local. Tabs use two reusab
 
 ## Development
 
-The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding source files. The icon and sample are checked in. To regenerate them, concatenate `Leaf/Emblem.swift` and `Tools/Icon.swift` into one Swift script and run it from the project root. Run `python3 Tools/guide.py` with ReportLab installed to regenerate the sample.
+The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding, moving or removing source files. Sources are organized by feature under `Leaf/` (`Reader/`, `Tabs/`, `Welcome/`, `Settings/`, `Import/`, `Design/` and so on). [AGENTS.md](AGENTS.md) has the rules for changing the code, and `Docs/` explains the architecture, where everything lives, what is stored and why things were decided.
+
+The icon and sample are checked in. To regenerate the icon, concatenate `Leaf/Brand/Emblem.swift` and `Tools/Icon.swift` into one Swift script and run it from the project root. Run `python3 Tools/guide.py` with ReportLab installed to regenerate the sample.
 
 ```sh
 xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' test

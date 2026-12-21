@@ -19,7 +19,7 @@ targets:
       PRODUCT_BUNDLE_IDENTIFIER: local.artush.LeafReader
       ASSETCATALOG_COMPILER_APPICON_NAME: LeafIcon
     info:
-      path: Leaf/Info.plist
+      path: Leaf/Resources/Info.plist
       properties:
         CFBundleVersion: '2'
         CFBundleShortVersionString: '1.1'

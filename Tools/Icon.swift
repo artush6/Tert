@@ -12,4 +12,4 @@ ctx.scaleBy(x: 7.84,y: 7.84)
 drawEmblem(ink: .white, fold: NSColor(white: 0.79,alpha: 1))
 NSGraphicsContext.restoreGraphicsState()
 try image.representation(using: .png, properties: [:])!.write(to:
-    URL(fileURLWithPath:"Leaf/LeafIcon.icon/Assets/Leaf.png"))
+    URL(fileURLWithPath:"Leaf/Resources/LeafIcon.icon/Assets/Leaf.png"))

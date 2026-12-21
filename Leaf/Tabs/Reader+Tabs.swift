@@ -41,85 +41,121 @@ extension Reader {
             }
             root.window?.makeFirstResponder(pdf)
         }
-        tabLine.appear()
         updating = false
         attachSidebar()
         refresh()
     }
 
+    /// Rebuilds the tab strip. Each document side is a title button; split tabs show two.
+    /// The selection pill and the active-side marker persist and slide to their new place.
     func updateTabs() {
-        tabLine.subviews.forEach { $0.removeFromSuperview() }
+        tabLine.subviews.filter { $0 !== tabPill && $0 !== paneMarker }.forEach { $0.removeFromSuperview() }
+        let room = stripRoom
+        builtStripRoom = room
+        let wide = Preferences.tabBarStyle == .wide
+        let gap: CGFloat = 6
+        // Wide: equal widths that fill the strip. Compact: each tab fits its title.
+        // Either way, once tabs reach their minimum width the strip scrolls.
+        let share = tabs.isEmpty ? room : ((room - gap * CGFloat(tabs.count - 1)) / CGFloat(tabs.count)).rounded(.down)
         var x: CGFloat = 0
         var selected = NSRect.zero
+        var marker: NSRect?
         for t in tabs {
             let start = x
             let dual = t.views.count == 2
             let isSelected = t === tab
-            let group = Surface()
-            group.radius = 8
-            group.fill = isSelected ? .labelColor.withAlphaComponent(0.067) : .clear
-            tabLine.addSubview(group)
-            for (i,state) in t.views.enumerated() {
-                let item = Button(nil, state.book.url.path)
-                item.title = state.book.name
-                item.lineBreakMode = .byTruncatingMiddle
+            for (i, state) in t.views.enumerated() {
                 let active = isSelected && t.active == i
-                item.font = .systemFont(ofSize: 12, weight: active ? .semibold : .regular)
-                item.contentTintColor = active ? .ink : .secondaryLabelColor
-                let cap = dual ? min(215,max(126,(tabsView.bounds.width-8)/2)) : min(215,max(160,tabsView.bounds.width-8))
-                let width = min(cap,max(130,item.intrinsicContentSize.width+(dual ? 65 : 42)))
-                item.frame = NSRect(x: x+23, y: 1, width: width-(dual ? 49 : 32), height: 28)
+                let item = Button(nil, state.book.url.path)
+                item.bounces = false
+                item.cornerRadius = 14
+                let style = NSMutableParagraphStyle()
+                style.alignment = .center
+                style.lineBreakMode = .byTruncatingMiddle
+                let emphasis = isSelected && (active || !dual)
+                item.attributedTitle = NSAttributedString(string: state.book.name, attributes: [
+                    .font: NSFont.systemFont(ofSize: 12, weight: emphasis ? .medium : .regular),
+                    .foregroundColor: emphasis ? NSColor.ink : NSColor.secondaryLabelColor,
+                    .paragraphStyle: style])
+                item.lineBreakMode = .byTruncatingMiddle
+                let width: CGFloat
+                if wide {
+                    width = dual ? max(124, ((share - 1) / 2).rounded(.down)) : max(150, share)
+                } else {
+                    let text = item.attributedTitle.size().width
+                    let cap = dual ? min(220, max(124, room / 2)) : min(260, max(150, room))
+                    width = min(cap, max(dual ? 124 : 140, (text + 68).rounded()))
+                }
+                item.frame = NSRect(x: x, y: 0, width: width, height: 28)
+                item.titleInset = 28
+                item.selected = false
                 item.invoke = { [weak self] in
                     guard let self else { return }
                     if self.tab !== t { t.active = i; self.select(t) }
                     else if dual { self.activate(i) }
                 }
                 item.context = { [weak self] in self?.tabMenu(t) ?? NSMenu() }
-                let close = Button("xmark", dual ? "Close Pane" : "Close "+state.book.name) { [weak self] in
+
+                let close = Button("xmark", dual ? "Close This Side" : "Close " + state.book.name) { [weak self] in
                     guard let self else { return }
                     if dual {
                         if self.tab !== t { self.select(t) }
-                        self.merge(keeping: 1-i)
+                        self.merge(keeping: 1 - i)
                     } else { self.close(t) }
                 }
-                close.setIcon("xmark", size: 9)
+                close.setIcon("xmark", size: 8.5, weight: .bold)
                 close.contentTintColor = .secondaryLabelColor
-                close.frame = NSRect(x: x+3, y: 5, width: 20, height: 20)
-                tabLine.addSubview(item)
-                tabLine.addSubview(close)
+                close.frame = NSRect(x: x + 8, y: 6, width: 16, height: 16)
+                var extras = [close]
                 if dual {
-                    let pick = Button("chevron.down","Choose Document for Pane") { [weak self] in
+                    let pick = Button("chevron.down", "Choose Document for This Side") { [weak self] in
                         guard let self else { return }
                         if self.tab !== t { self.select(t) }
                         self.activate(i)
                         self.paneMenu(i)
                     }
-                    pick.setIcon("chevron.down",size: 9)
-                    pick.frame = NSRect(x: x+width-24,y: 5,width: 20,height: 20)
-                    tabLine.addSubview(pick)
-                    if active {
-                        let underline = Surface()
-                        underline.fill = .ink
-                        underline.frame = NSRect(x: x+16,y: 28,width: width-32,height: 2)
-                        tabLine.addSubview(underline)
-                    }
+                    pick.setIcon("chevron.down", size: 8.5, weight: .bold)
+                    pick.contentTintColor = .secondaryLabelColor
+                    pick.frame = NSRect(x: x + width - 24, y: 6, width: 16, height: 16)
+                    extras.append(pick)
+                    if active { marker = NSRect(x: x + width / 2 - 7, y: 24, width: 14, height: 2) }
                     if i == 0 {
                         let separator = Surface()
                         separator.fill = .separatorColor
-                        separator.frame = NSRect(x: x+width-1,y: 6,width: 1,height: 18)
+                        separator.frame = NSRect(x: x + width, y: 8, width: 1, height: 12)
                         tabLine.addSubview(separator)
                     }
                 }
-                x += width
+                // Close and choose buttons show on the selected tab, and on others while hovered.
+                for extra in extras { extra.alphaValue = isSelected ? 1 : 0 }
+                item.hovered = { over in
+                    for extra in extras { extra.transition(to: over || isSelected ? 1 : 0, duration: 0.12) }
+                }
+                tabLine.addSubview(item)
+                extras.forEach { tabLine.addSubview($0) }
+                x += width + (dual && i == 0 ? 1 : 0)
             }
-            group.frame = NSRect(x: start,y: 0,width: x-start,height: 30)
-            if isSelected { selected = group.frame }
-            x += 5
+            if isSelected { selected = NSRect(x: start, y: 0, width: x - start, height: 28) }
+            x += gap
         }
-        tabLine.frame = NSRect(x: 0, y: 0, width: x, height: 30)
+        tabLine.frame = NSRect(x: 0, y: 0, width: max(0, x - gap), height: 28)
+        slide(tabPill, to: selected == .zero ? nil : selected)
+        slide(paneMarker, to: marker)
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         tabsView.reveal(selected)
+    }
+
+    /// Moves a persistent strip view to `frame`, sliding when it was already showing.
+    private func slide(_ view: Surface, to frame: NSRect?) {
+        guard let frame else { view.isHidden = true; return }
+        if view.isHidden || view.frame == .zero || Motion.reduced {
+            view.frame = frame
+            view.isHidden = false
+            view.alphaValue = 1
+        } else {
+            Motion.run(Motion.standard) { view.animator().frame = frame }
+        }
     }
 
     func close(_ t: Tab) {
@@ -142,10 +178,10 @@ extension Reader {
 
     func tabMenu(_ t: Tab) -> NSMenu {
         let m = NSMenu()
-        m.option(t === tab ? "Split This Document" : "Show Beside Current Tab") { [weak self] in
+        m.option(t === tab ? "Split This Document" : "Show Beside Current Tab", symbol: "rectangle.split.2x1") { [weak self] in
             self?.showBeside(t === self?.tab ? nil : t.views[t.active])
         }
-        m.option("Duplicate Tab") { [weak self] in
+        m.option("Duplicate Tab", symbol: "plus.square.on.square") { [weak self] in
             self?.save()
             let copy = Tab(t.views[0].book)
             copy.views = t.views
@@ -155,11 +191,11 @@ extension Reader {
             self?.tabs.append(copy)
             self?.select(copy)
         }
-        if t !== tabs.first { m.option("Move Left") { [weak self] in self?.move(t,-1) } }
-        if t !== tabs.last { m.option("Move Right") { [weak self] in self?.move(t,1) } }
+        if t !== tabs.first { m.option("Move Left", symbol: "arrow.left") { [weak self] in self?.move(t,-1) } }
+        if t !== tabs.last { m.option("Move Right", symbol: "arrow.right") { [weak self] in self?.move(t,1) } }
         m.addItem(.separator())
-        m.option("Close Tab") { [weak self] in self?.close(t) }
-        m.option("Close Other Tabs") { [weak self] in self?.save(); self?.tabs = [t]; self?.select(t) }
+        m.option("Close Tab", symbol: "xmark") { [weak self] in self?.close(t) }
+        m.option("Close Other Tabs", symbol: "xmark.square") { [weak self] in self?.save(); self?.tabs = [t]; self?.select(t) }
         return m
     }
 
@@ -195,18 +231,18 @@ extension Reader {
     }
     func splitMenu() -> NSMenu {
         let m = NSMenu()
-        m.option("Split Right") { [weak self] in self?.orient(true) }
-        m.option("Split Below") { [weak self] in self?.orient(false) }
-        m.option("Open File in Split…") { [weak self] in self?.choose(beside: true) }
+        m.option("Split Right", symbol: "rectangle.split.2x1") { [weak self] in self?.orient(true) }
+        m.option("Split Below", symbol: "rectangle.split.1x2") { [weak self] in self?.orient(false) }
+        m.option("Open File in Split…", symbol: "folder") { [weak self] in self?.choose(beside: true) }
         if tab?.views.count == 2 {
-            m.option("Swap Panes") { [weak self] in
+            m.option("Swap Sides", symbol: "arrow.left.arrow.right") { [weak self] in
                 guard let self, let tab = self.tab else { return }
                 self.save()
                 tab.views.swapAt(0,1)
                 tab.active = 1-tab.active
                 self.render()
             }
-            m.option("Keep Active Pane") { [weak self] in self?.toggleSplit() }
+            m.option("Keep Active Side", symbol: "rectangle") { [weak self] in self?.toggleSplit() }
         }
         return m
     }
@@ -223,27 +259,20 @@ extension Reader {
             }
         }
         m.addItem(.separator())
-        m.option("Open File Here…") { [weak self] in self?.choose(replace: i) }
+        m.option("Open File Here…", symbol: "folder") { [weak self] in self?.choose(replace: i) }
         m.popUp(positioning: nil, at: NSPoint(x: header.convert(root.window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil).x,y: 44), in: header)
     }
     func modeMenu() {
         let m = NSMenu()
         for style in ReadingLayout.allCases {
-            m.option(style.rawValue, checked: pane.style == style) { [weak self] in self?.layout(style) }
+            m.option(style.rawValue, checked: pane.style == style, symbol: style.symbol) { [weak self] in self?.layout(style) }
         }
         m.addItem(.separator())
-        m.option("Fit Page") { [weak self] in self?.zoom(0) }
-        m.option("Fit Width") { [weak self] in self?.pane.fitWidth() }
+        m.option("Fit Page", symbol: "arrow.down.right.and.arrow.up.left") { [weak self] in self?.zoom(0) }
+        m.option("Fit Width", symbol: "arrow.left.and.right") { [weak self] in self?.pane.fitWidth() }
         let spacing = NSMenu()
-        for (title,value) in [("Narrow",CGFloat(8)),("Regular",24),("Wide",48)] {
-            spacing.option(title,checked: value == pdf.pageBreakMargins.top*2) { [weak self] in
-                guard let self else { return }
-                UserDefaults.standard.set(value,forKey:"pageGap")
-                for p in self.panes {
-                    p.setGap(value)
-                    if p.bestFit { p.fitPage() }
-                }
-            }
+        for (title, value) in Preferences.pageGaps {
+            spacing.option(title, checked: value == Preferences.pageGap) { Preferences.pageGap = value }
         }
         m.addItem(withTitle:"Page Spacing",action:nil,keyEquivalent:"").submenu = spacing
         m.show(mode)

@@ -1,49 +1,7 @@
 import AppKit
 
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    let reader = Reader()
-    var window: NSWindow!
-    var pending = [URL]()
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        NSWindow.allowsAutomaticWindowTabbing = false
-        window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 1080,height: 760),
-                          styleMask: [.titled,.resizable,.closable,.miniaturizable,.fullSizeContentView],
-                          backing: .buffered, defer: false)
-        window.delegate = self
-        window.acceptsMouseMovedEvents = true
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
-        window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 660, height: 460)
-        window.title = "Leaf"
-        window.contentViewController = reader
-        window.setContentSize(NSSize(width: 1080,height: 760))
-        window.center()
-        window.setFrameAutosaveName("Leaf.Reader")
-        menus()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        reader.open(pending)
-        pending.removeAll()
-    }
-
-    func application(_ application: NSApplication, open urls: [URL]) {
-        if window == nil { pending += urls }
-        else { window.makeKeyAndOrderFront(nil); reader.open(urls) }
-    }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-
-    func windowDidEnterFullScreen(_ notification: Notification) {
-        reader.full = true
-        reader.hovering = false
-        reader.sync()
-    }
-    func windowDidExitFullScreen(_ notification: Notification) {
-        reader.full = false
-        reader.hovering = false
-        reader.sync()
-    }
+/// The menu bar. Every command calls into the reader; shortcuts are listed in the README.
+extension App {
     func menus() {
         let bar = NSMenu()
         func menu(_ title: String) -> NSMenu {
@@ -53,6 +11,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let app = menu("Leaf")
         app.addItem(withTitle: "About Leaf", action: #selector(NSApp.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.option("Settings…", ",") { SettingsWindowController.shared.show() }
         app.addItem(.separator())
         app.addItem(withTitle: "Hide Leaf", action: #selector(NSApp.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Quit Leaf", action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
@@ -113,9 +73,3 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.mainMenu = bar
     }
 }
-
-let app = NSApplication.shared
-let delegate = App()
-app.setActivationPolicy(.regular)
-app.delegate = delegate
-app.run()
