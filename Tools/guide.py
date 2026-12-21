@@ -1,9 +1,9 @@
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 from math import sin, cos, pi
-c=Canvas('Leaf/First Pages.pdf',pagesize=(540,720))
+c=Canvas('Tert/Resources/First Pages.pdf',pagesize=(540,720))
 c.setTitle("First Pages")
-c.setAuthor("Leaf")
+c.setAuthor("Tert")
 def line(x,y,r,b,weight=.5):
  c.setLineWidth(weight)
  c.line(x,y,r,b)
@@ -13,7 +13,7 @@ def text(x,y,s,font="Helvetica",size=12):
 def head(i,title):
  c.setFillGray(.09)
  c.setStrokeGray(.1)
- text(44,666,"L E A F     /     R E A D E R",size=9)
+ text(44,666,"T E R T     /     R E A D E R",size=9)
  text(437,666,"0"+str(i)+"   /   04",size=10)
  line(44,651,496,651)
  text(42,560,title,"Times-Roman",57)
