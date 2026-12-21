@@ -1,6 +1,6 @@
 # Codebase map
 
-Where each piece of Leaf lives. Paths are under `Leaf/` unless they start elsewhere.
+Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewhere.
 
 ## Every file
 
@@ -82,13 +82,13 @@ Where each piece of Leaf lives. Paths are under `Leaf/` unless they start elsewh
 ### Brand/, Resources/, Tests/, Tools/
 | File | What it does |
 |---|---|
-| `Brand/Emblem.swift` | Draws the emblem with Core Graphics (used by the app and by the icon tool) |
-| `Brand/Mark.swift` | A view that shows the emblem |
+| `Brand/Emblem.swift` | `drawEmblem(color:)`: the split-page mark, two solid tall panes in a 100 × 100 box (used by `Mark` and by the icon tool) |
+| `Brand/Mark.swift` | The welcome screen's view of the mark, in `.ink` |
 | `Resources/Info.plist` | Base Info.plist; XcodeGen merges `project.yml` properties into it |
 | `Resources/First Pages.pdf` | The sample opened by Help → First Pages and "Try a sample" |
-| `Resources/LeafIcon.icon` | The app icon (Icon Composer) |
-| `Tests/LeafTests.swift` | Split and restore, two files and welcome, floating controls, imports, EPUB order |
-| `Tools/Icon.swift` | Renders the icon PNG from the emblem |
+| `Resources/TertIcon.icon` | The app icon (Icon Composer): white by default, ink in the dark icon style |
+| `Tests/TertTests.swift` | Split and restore, two files and welcome, floating controls, imports, EPUB order |
+| `Tools/Icon.swift` | Renders the icon's two layer images (`Panes.png`, `Panes-Dark.png`) from the emblem; the icon's pane colors live here |
 | `Tools/guide.py` | Generates the sample PDF (ReportLab) |
 
 ## Recipes
@@ -106,3 +106,5 @@ Where each piece of Leaf lives. Paths are under `Leaf/` unless they start elsewh
 **Change animation feel.** Edit the durations and curve in `Design/Motion.swift`; everything uses them.
 
 **Change a color.** Edit `Design/Palette.swift`; it has light and dark values side by side.
+
+**Change the icon.** Edit `drawEmblem` in `Brand/Emblem.swift` (the shape) or the pane colors in `Tools/Icon.swift`, rerun the icon command in AGENTS.md, then rebuild. Background colors per appearance are in `Resources/TertIcon.icon/icon.json`. The welcome screen's `Mark` uses the same drawing, so it changes with the icon.

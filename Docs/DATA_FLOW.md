@@ -1,6 +1,6 @@
 # Data flow
 
-Leaf reads files and never writes to them. Everything it keeps is in its own `UserDefaults` domain (`local.artush.LeafReader`) or in macOS's recent-documents list.
+Tert reads files and never writes to them. Everything it keeps is in its own `UserDefaults` domain (`local.artush.LeafReader`, named after the app's old name and kept on purpose) or in macOS's recent-documents list.
 
 ## Opening a file
 
@@ -36,7 +36,7 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 
 | Key | Type | Written by | Meaning |
 |---|---|---|---|
-| `appearance` | String | `Preferences` | `system`, `light` or `dark` |
+| `appearance` | String | `Preferences` | `light` (default since the Tert rename), `dark` or `system` |
 | `restoreTabs` | Bool | `Preferences` | Reopen last session's tabs at launch (default on) |
 | `tabBarStyle` | String | `Preferences` | `compact` (default) or `wide` |
 | `defaultLayout` | String | `Preferences` | Layout for new tabs, stored as its display name (`ReadingLayout` raw value, e.g. `Vertical Scroll`, the default) |
@@ -54,4 +54,4 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 ### Elsewhere
 
 - **Recent files**: macOS's per-app recent documents (`NSDocumentController.shared.recentDocumentURLs`), cleared by File → Clear Recent Documents.
-- **Caches**: page thumbnails in memory (`NSCache`, 16 MiB) and Quick Look previews managed by macOS. Nothing is cached on disk by Leaf.
+- **Caches**: page thumbnails in memory (`NSCache`, 16 MiB) and Quick Look previews managed by macOS. Nothing is cached on disk by Tert.

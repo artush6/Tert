@@ -1,6 +1,6 @@
-# Leaf: rules for coding agents
+# Tert: rules for coding agents
 
-Leaf is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No third-party dependencies, no network, no backend.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No third-party dependencies, no network, no backend.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -8,7 +8,7 @@ This file holds the rules for anyone, human or agent, changing the code. `CLAUDE
 |---|---|
 | [Docs/ARCHITECTURE.md](Docs/ARCHITECTURE.md) | How the app is put together: window, reader, panes, chrome, settings, threads, build |
 | [Docs/CODEBASE_MAP.md](Docs/CODEBASE_MAP.md) | Which file does what, and recipes for common changes |
-| [Docs/DATA_FLOW.md](Docs/DATA_FLOW.md) | What happens when a file opens, and everything Leaf stores |
+| [Docs/DATA_FLOW.md](Docs/DATA_FLOW.md) | What happens when a file opens, and everything Tert stores |
 | [Docs/DECISIONS.md](Docs/DECISIONS.md) | Why things are the way they are, and what not to undo lightly |
 
 ## Commands
@@ -18,18 +18,18 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 | What | Command |
 |---|---|
 | Regenerate the Xcode project (after adding, moving or deleting files, or editing `project.yml`) | `xcodegen generate` |
-| Build | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' build` |
-| Test (XCTest, `Tests/LeafTests.swift`) | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -destination 'platform=macOS' test` |
-| Release build | `xcodebuild -project Leaf.xcodeproj -scheme Leaf -configuration Release -derivedDataPath DerivedData build` (app at `DerivedData/Build/Products/Release/Leaf.app`) |
-| Regenerate the app icon (overwrites the icon PNG; path updated after the folder move, not re-run since) | `cat Leaf/Brand/Emblem.swift Tools/Icon.swift > /tmp/icon.swift && swift /tmp/icon.swift` |
-| Regenerate the sample PDF | `python3 Tools/guide.py` (needs ReportLab; not re-verified recently) |
+| Build | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' build` |
+| Test (XCTest, `Tests/TertTests.swift`) | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' test` |
+| Release build | `xcodebuild -project Tert.xcodeproj -scheme Tert -configuration Release -derivedDataPath DerivedData build` (app at `DerivedData/Build/Products/Release/Tert.app`) |
+| Regenerate the app icon (overwrites `Panes.png` and `Panes-Dark.png` in `TertIcon.icon/Assets`) | `cat Tert/Brand/Emblem.swift Tools/Icon.swift > /tmp/icon.swift && swift /tmp/icon.swift` |
+| Regenerate the sample PDF | `python3 Tools/guide.py` (needs ReportLab, e.g. from a venv: `python3 -m venv /tmp/rl && /tmp/rl/bin/pip install reportlab && /tmp/rl/bin/python Tools/guide.py`) |
 
 `xcodebuild` prints CoreDevice and CoreSimulator plugin errors on some machines; they are harmless for a macOS build. There is no linter; the bar is a clean build with no new warnings and green tests.
 
 ## Layout
 
 ```
-Leaf/
+Tert/
   App/          Launch, window, menus (main.swift, AppDelegate.swift, App+Menus.swift)
   Reader/       The reading screen: Reader (the window's controller), panes, header, layout, chrome, files, session
   Tabs/         Tab model, the tab strip and tab menus
@@ -38,17 +38,17 @@ Leaf/
   Settings/     Preferences (every stored setting) and the Settings window
   Import/       Turning files into PDFDocuments (Importer, EPUB); no UI
   Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
-  Brand/        The emblem drawing (also used to render the icon)
-  Resources/    Info.plist, the sample PDF, the icon (LeafIcon.icon)
+  Brand/        The split-page mark (Emblem) and its welcome-screen view (Mark); also used to render the icon
+  Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
 Tests/          XCTest suite and its EPUB fixture
 Tools/          Icon renderer and sample-PDF generator (not part of the app)
 Docs/           These docs and the README screenshot
-project.yml     XcodeGen spec; Leaf.xcodeproj is generated from it and checked in
+project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked in
 ```
 
 ## Where new code goes
 
-- **A new screen or panel** gets its own folder under `Leaf/` (like `Welcome/`, `Thumbnails/`).
+- **A new screen or panel** gets its own folder under `Tert/` (like `Welcome/`, `Thumbnails/`).
 - **New reader behavior** goes in a `Reader+<Concern>.swift` extension in `Reader/` (or `Tabs/` for tab behavior), not in `Reader.swift`, which is already near its size limit.
 - **A new setting**: add a property to `Settings/Preferences.swift`, a row in `Settings/SettingsWindowController.swift`, and react in `Reader/Reader+Preferences.swift`. Never read `UserDefaults` for a setting anywhere else.
 - **A reusable control or visual primitive** goes in `Design/`. Feature-specific views stay in their feature folder.
@@ -64,6 +64,7 @@ project.yml     XcodeGen spec; Leaf.xcodeproj is generated from it and checked i
 - Colors come from `Design/Palette.swift`; don't hard-code new grays.
 - Glass surfaces use `Design/Glass.swift` (Liquid Glass on macOS 26, blur before that).
 - After adding or moving files run `xcodegen generate`, or the new file is not compiled.
+- Never rename persisted identifiers: the bundle id `local.artush.LeafReader`, the window autosave name `Leaf.Reader` and the UserDefaults keys still carry the app's old name on purpose (Docs/DECISIONS.md #10). Changing them wipes people's settings, pins, open tabs and recent files.
 
 ## Keeping the docs true
 

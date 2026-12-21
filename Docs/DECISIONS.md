@@ -1,6 +1,6 @@
 # Decisions
 
-Why Leaf is built the way it is. Numbered, newest last. Never rewrite an entry; if a decision changes, add a new one and mark the old one superseded.
+Why Tert (called Leaf until entry 10) is built the way it is. Numbered, newest last. Never rewrite an entry; if a decision changes, add a new one and mark the old one superseded.
 
 Entries 1–3 describe choices made when the app was first built (by Codex, before these docs existed); their reasons are inferred from the code and README, not recorded at the time.
 
@@ -52,3 +52,19 @@ Entries 1–3 describe choices made when the app was first built (by Codex, befo
 **Why:** "Reopen tabs from last time" is a common reader expectation. The session is saved at quit even when the option is off, so switching it on later works immediately. Files Finder hands over at launch open after restore so they end up selected, and a file already in the session is selected instead of duplicated.
 **Cost:** A crash loses the session since the last quit. Scroll point and zoom are not restored, only the page.
 **Reconsider if:** People rely on it heavily; save on every tab change instead and store point and zoom too.
+
+### 10. Renamed Leaf → Tert, but persisted identifiers keep the old name (2026-12-21)
+**Why:** The owner renamed the app Tert (Armenian *թերթ*, "sheet, leaf of paper"), which keeps the meaning of the old name while being distinctive. Everything a person sees says Tert: app and target names, menus, window title, welcome title, error text, the source folder (`Tert/`), the Xcode project and scheme, the icon bundle and the GitHub repository. Non-persisted identifiers (`Tert.PreferencesDidChange`, `Tert.Import`, `Tert.Window`) were renamed too.
+**Kept on purpose:** the bundle id `local.artush.LeafReader` (and `.Tests`), the window autosave name `Leaf.Reader` and every UserDefaults key. The bundle id names the defaults domain where settings, pins, the open-tabs session and the welcome screen's recent files live, and macOS ties recent documents to it. Changing it would make the renamed app start empty.
+**Cost:** The old name shows up in `defaults` commands and the app's container paths.
+**Reconsider if:** The app is distributed under a real developer identity; then pick a new bundle id and write a one-time migration that copies the old domain's keys.
+**Don't undo by mistake:** A search-and-replace of "Leaf" must skip `LeafReader` and `Leaf.Reader`.
+
+### 11. Split-page icon, white by default with a dark variant (2026-12-21)
+**Why:** Chosen by the owner from five directions (two pages, turned corner, split page, lettermark). Two tall solid panes show the app's signature feature, the split view, without an accent color, matching the monochrome UI. The default icon is white (off-white `#FBFAF8` background, two ink `#161617` panes) to match the white theme; the macOS dark icon style gets an ink background with two paper `#F3F1EC` panes. The prototype dimmed the right pane (an "inactive" pane); the owner tried a gray right pane and asked for both panes solid instead, which also reads more clearly at Dock size.
+**How:** `TertIcon.icon/icon.json` uses `fill-specializations` and `image-name-specializations` with `"appearance": "dark"`. Verified by compiling with `actool` and reading the catalog with `assetutil`: these arrays are only honored when the plain `fill` and `image-name` keys are absent; with them present, the dark icon silently falls back to a system gradient and the light image.
+**Cost:** Two images to regenerate instead of one; the tinted (accent-colored) icon style is derived automatically by macOS. With both panes equal, the mark no longer says which pane is active.
+
+### 12. The white (light) theme is the default (2026-12-21)
+**Why:** The owner wants Tert to look white out of the box, matching the icon. `Preferences.appearance` defaults to `light`; Settings still offers Light, Dark and System. People who already picked a value keep it, because only a missing key falls back to the default.
+**Reconsider if:** Following the system becomes the expectation for readers again; switch the fallback in `Preferences.appearance` back to `.system`.
