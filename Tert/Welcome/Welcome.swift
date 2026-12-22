@@ -39,6 +39,7 @@ final class Welcome: Surface {
         tour.cornerRadius = 15
         back.setIcon("chevron.left", size: 13, weight: .semibold)
         back.isHidden = true
+        groupButton.titleInset = 10
         sort.setIcon("arrow.up.arrow.down", size: 12, weight: .medium)
         toggle.set(asList, animated: false)
         toggle.change = { [weak self] in self?.setList($0) }
@@ -147,7 +148,8 @@ final class Welcome: Surface {
         let right = inset + width
         back.frame = NSRect(x: leading, y: 12, width: 30, height: 28)
         let groupStart = back.isHidden ? leading : back.frame.maxX + 4
-        let groupWidth = min(240, groupButton.intrinsicContentSize.width + 24)
+        let contentWidth = groupButton.intrinsicContentSize.width
+        let groupWidth = min(240, contentWidth + 2 * groupButton.titleInset)
         groupButton.frame = NSRect(x: groupStart, y: 12, width: groupWidth, height: 28)
         mark.frame = NSRect(x: inset - 2, y: 66, width: 36, height: 36)
         title.frame = NSRect(x: inset + 42, y: 62, width: 120, height: 44)
