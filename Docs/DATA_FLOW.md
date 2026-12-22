@@ -10,12 +10,13 @@ Tert reads files and never writes to them. Everything it keeps is in its own `Us
    - PDF → `PDFDocument(url:)`.
    - Image → each frame drawn into a PDF page via ImageIO (long edge capped at 4096 px).
    - TXT / Markdown / RTF / DOC / DOCX / ODT → attributed string → paginated into a PDF with CoreText (24 MiB file limit).
+   - LaTeX → `Import/LaTeX.swift` reads up to 24 MiB of source and runs local pdfLaTeX in a private temporary directory. The compiler can read common TeX inputs and figures under the main file’s folder. Tert loads the PDF into memory and removes the temporary directory after success or failure. If typesetting is unavailable, Tert paginates the source.
    - EPUB → spine order, XHTML to text (`Import/EPUB.swift`), then paginated (128 MiB archive limit).
 4. Back on the main thread: a locked PDF asks for its password (`unlock`). Then the book becomes a new tab, the other side of the current tab (`beside`), or replaces one side (`replace`).
 5. The URL is added to macOS's recent documents (`NSDocumentController.noteNewRecentDocumentURL`), except the bundled sample.
 6. Several files open one after another in the group that requested them, even if the user switches away while reading files.
 
-Converted documents live only in memory; closing the tab drops them.
+The reader keeps converted documents in memory until the last view closes. Sessions and recents keep the original file path. Restoring a LaTeX tab rebuilds its preview unless the book is already open.
 
 ## Switching tabs
 

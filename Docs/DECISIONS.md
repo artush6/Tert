@@ -76,3 +76,9 @@ This supersedes the wide-tab rebuild described in #7. Queuing a rebuild during l
 ### 14. Save named groups with the existing session (2026-12-22)
 
 The ordinary tab list retains its original keys. Named groups add local records and reuse the reader's two panes. Restore each group on first access to keep startup work proportional to the active group. Visited groups retain their books until their tabs close. Ungrouping preserves tabs. Turning off automatic reopening still leaves explicitly named groups available from Welcome.
+
+### 15. Treat LaTeX as an optional local conversion
+
+`Import/LaTeX.swift` uses pdfLaTeX from MacTeX or BasicTeX so Tert can display equations, figures and cross-references without shipping a TeX distribution. The source preview keeps files readable when the tool or a package is missing.
+
+Opening a file can also happen automatically during session restore. Even with shell escape disabled, TeX can read and write files. Keep the compiler inside the macOS sandbox, restrict project inputs, confine writes to a fresh temporary directory and bound each pass. If macOS cannot apply the profile, show source. Never retry without the sandbox.

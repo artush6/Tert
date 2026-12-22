@@ -5,7 +5,7 @@ final class DropZone: NSView {
     override var isFlipped: Bool { true }
     private let icon = NSImageView()
     private let title = label("Drop a document to start reading", 15, weight: .medium, color: .ink)
-    private let types = label("PDF  ·  EPUB  ·  Markdown  ·  Text  ·  Word  ·  Images", 12, color: .secondaryLabelColor)
+    private let types = label("PDF  ·  EPUB  ·  LaTeX  ·  Markdown  ·  Text  ·  Word  ·  Images", 12, color: .secondaryLabelColor)
     private let circle = Surface()
 
     override init(frame: NSRect) {

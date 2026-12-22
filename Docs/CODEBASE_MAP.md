@@ -71,6 +71,7 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | File | What it does |
 |---|---|
 | `Importer.swift` | `Book`, `Importer.load(_:)`, supported types, text pagination, image conversion, size limits |
+| `LaTeX.swift` | Runs local pdfLaTeX in a sandbox or paginates the source if typesetting fails |
 | `EPUB.swift` | Reads an EPUB's spine and XHTML into text |
 
 ### Design/ (shared look)
@@ -100,6 +101,7 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Tests/ReaderLayoutTests.swift` | Resizing, symbol stability, split controls and display scale |
 | `Tests/TabGroupTests.swift` | Groups, split state, lazy restoration and migration |
 | `Tests/ZoomCalculatorTests.swift` | Page, width and spread calculations |
+| `Tests/LaTeXTests.swift` | Source fallback and size limits, plus project isolation and rendering when pdfLaTeX is installed |
 | `Tests/TertTests.swift` | Split and restore, two files and welcome, floating controls, imports, EPUB order |
 | `Tools/Icon.swift` | Renders the icon's two layer images (`Panes.png`, `Panes-Dark.png`) from the emblem; the icon's pane colors live here |
 | `Tools/guide.py` | Generates the sample PDF (ReportLab) |

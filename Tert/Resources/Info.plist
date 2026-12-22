@@ -31,6 +31,7 @@
 				<string>org.oasis-open.opendocument.text</string>
 				<string>net.daringfireball.markdown</string>
 				<string>org.idpf.epub-container</string>
+				<string>org.tug.tex</string>
 			</array>
 		</dict>
 	</array>
@@ -54,5 +55,25 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>LaTeX Source</string>
+			<key>UTTypeIdentifier</key>
+			<string>org.tug.tex</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>tex</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

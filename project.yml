@@ -31,7 +31,13 @@ targets:
           - CFBundleTypeName: Reading Document
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [com.adobe.pdf, public.jpeg, public.png, public.tiff, public.heic, public.heif, public.webp, com.compuserve.gif, com.microsoft.bmp, public.plain-text, public.rtf, com.microsoft.word.doc, org.openxmlformats.wordprocessingml.document, org.oasis-open.opendocument.text, net.daringfireball.markdown, org.idpf.epub-container]
+            LSItemContentTypes: [com.adobe.pdf, public.jpeg, public.png, public.tiff, public.heic, public.heif, public.webp, com.compuserve.gif, com.microsoft.bmp, public.plain-text, public.rtf, com.microsoft.word.doc, org.openxmlformats.wordprocessingml.document, org.oasis-open.opendocument.text, net.daringfireball.markdown, org.idpf.epub-container, org.tug.tex]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.tug.tex
+            UTTypeDescription: LaTeX Source
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [tex]
   TertTests:
     type: bundle.unit-test
     platform: macOS

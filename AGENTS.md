@@ -1,6 +1,6 @@
 # Tert: rules for coding agents
 
-Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No third-party dependencies, no network, no backend.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -99,11 +99,11 @@ Tert/
   Thumbnails/   The floating page-thumbnail sidebar
   Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
   Settings/     Preferences (every stored setting) and the Settings window
-  Import/       Turning files into PDFDocuments (Importer, EPUB); no UI
+  Import/       Turning files into PDFDocuments (Importer, EPUB, LaTeX); no UI
   Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
   Brand/        The split-page mark (Emblem) and its welcome-screen view (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          Reader, layout, zoom and tab group tests plus the EPUB fixture
+Tests/          Reader, layout, zoom, tab group and LaTeX tests plus the EPUB fixture
 Tools/          Icon renderer and sample-PDF generator (not part of the app)
 Docs/           These docs and the README screenshot
 project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked in

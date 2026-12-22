@@ -4,7 +4,7 @@ Tert (Armenian *թերթ*, "sheet, leaf of paper") is a minimalist document read
 
 ![Tert in its white theme, showing two pages of the same PDF side by side, with a thumbnail sidebar](Docs/reading.png)
 
-Built with Swift, AppKit and PDFKit. Tert runs on macOS 14 or later and has no third-party runtime dependencies.
+Built with Swift, AppKit and PDFKit. Tert runs on macOS 14 or later and requires no additional software. Typesetting LaTeX uses an optional local TeX installation.
 
 ## Get started
 
@@ -65,11 +65,18 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 
 - PDFs use PDFKit directly. Encrypted PDFs can prompt for a password. Scans require an existing text layer for search.
 - TXT, basic Markdown, RTF, DOC, DOCX and ODT open as paginated text previews. Word and rich-text layout, tables, graphics and fonts can differ from their source.
+- LaTeX (`.tex`) opens as typeset pages when MacTeX or BasicTeX provides pdfLaTeX. Open the main file and keep chapters and figures in its folder or subfolders. If the compiler is missing or the build fails, Tert shows the UTF-8 source in a monospaced font.
 - DRM-free EPUB files use the book's spine order and XHTML text. Illustrations, custom CSS, DRM and fixed-layout books are outside this preview's scope.
 - PNG, JPEG, HEIC, HEIF, WebP, GIF, BMP and TIFF use ImageIO. TIFF supports multiple pages. Animations display the first frame. Image previews have a 4096-pixel long-edge limit.
 - To bound conversion work, regular text imports are limited to 24 MiB. EPUB files have a 128 MiB archive limit, 8 MiB per extracted entry and a 24 MB total chapter limit.
 
 The interface and text generated from plain text, Markdown and EPUB use the macOS system font. PDFs retain their own fonts. The reader never overwrites source files. Imports are local. Tabs use two reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
+
+### LaTeX previews
+
+Tert runs pdfLaTeX twice to resolve cross-references, allowing five seconds per pass. It works offline with shell escape disabled. Projects that require other engines, bibliography tools or extra packages may need to be built separately. In that case, open the resulting PDF in Tert.
+
+Previews update when Tert loads the file. After editing a project, close all views of its main file and reopen it to see the changes.
 
 ## Development
 

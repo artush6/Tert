@@ -20,11 +20,12 @@ final class Book {
 }
 
 enum Importer {
+    private static let textLimit = 24 * 1024 * 1024
     static let images = ["png", "jpg", "jpeg", "heic", "heif", "tiff", "tif", "gif", "webp", "bmp"]
     static let rich: [String: NSAttributedString.DocumentType] = [
         "doc": .docFormat, "docx": .officeOpenXML, "rtf": .rtf, "odt": .openDocument
     ]
-    static let extensions = ["pdf", "txt", "md", "markdown", "epub"] + images + Array(rich.keys)
+    static let extensions = ["pdf", "txt", "tex", "md", "markdown", "epub"] + images + Array(rich.keys)
     static let types = extensions.compactMap { UTType(filenameExtension: $0) }
     static let queue = DispatchQueue(label: "Tert.Import", qos: .userInitiated)
 
@@ -35,10 +36,12 @@ enum Importer {
             document = PDFDocument(url: url)
         } else if images.contains(ext) {
             document = try imageDocument(url)
+        } else if ext == "tex" {
+            document = try LaTeX.preview(url, byteLimit: textLimit)
         } else {
             guard extensions.contains(ext) else { throw ReadError("This file format is unsupported.") }
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= (ext == "epub" ? 128 : 24) * 1024 * 1024 else {
+            guard size <= (ext == "epub" ? 128 * 1024 * 1024 : textLimit) else {
                 throw ReadError("This file is too large for text preview. Try exporting it as a PDF.")
             }
             let text: NSAttributedString
