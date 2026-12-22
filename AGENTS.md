@@ -15,7 +15,9 @@ This file holds the rules for anyone, human or agent, changing the code. `CLAUDE
 
 - Before editing, locate the owner of the behavior and read its callers and tests. State the behavior to preserve. Keep unrelated work and formatting out of the diff.
 - Use familiar Swift and concrete types. Write names that tell a reader what a value means, including units where ambiguous. Prefer `availableHeight`, `pageIndex` and `activeSide` to single letters.
-- Give each line one decision or calculation. Replace nested ternaries, stacked `min`/`max` calls and long chains with named steps. Reserve short guards for genuine early exits. Show normal failure paths instead of force-unwrapping input.
+- Keep one-line conditions and ternaries when the choices are clear at a glance. Expand them only when the reader has to trace several branches to understand the result.
+- Split dense math into meaningful intermediate values. A simple `min(horizontalScale, verticalScale)` reads well. When nested `min` and `max` calls mix page geometry, division safeguards and zoom limits, name those steps separately.
+- Use guards for early exits. Show normal failure paths instead of force-unwrapping input.
 - Keep dimensions close to the feature that owns them. Name repeated values and explain unusual offsets. Use the existing palette, motion helpers, controls and system fonts. Preserve the document's own typography.
 - Separate a calculation from AppKit when it can be tested with plain inputs. For an example, follow `Pane.fitPage()` into `ZoomCalculator.fitPage(header:gap:)`. Avoid a new abstraction for each line.
 - Aim for functions with one purpose, often 10–30 lines. Split by responsibility when a reader would have to hold several concerns in mind. Keep simple code together. Write brief comments about **why** an invariant, workaround or tradeoff matters.
@@ -47,12 +49,19 @@ return limited(min(horizontalScale, verticalScale))
 
 If a page fits across but gets cut off at the bottom, inspect `availableHeight` and `verticalScale` first. `limited` applies the same 1% and 1,200% bounds as the PDF view. Keep the two divisions together so the reader can compare them.
 
+**A compact condition is fine.** Once the caller has checked that `key` is a zoom shortcut (`+`, `=`, `-` or `0`), this is a reasonable way to map it to a zoom command.
+
+```swift
+zoom(key == "0" ? 0 : (key == "-" ? -1 : 1))
+```
+
+If each branch grows its own checks or side effects, use a `switch` so each action is easy to follow. Leave clear existing code alone.
+
 **Other common decisions.** Use these as patterns when editing the surrounding code.
 
 | Situation | Avoid | Prefer |
 |---|---|---|
 | A single, obvious choice | A new helper just to choose width or height | `let length = split.isVertical ? first.width : first.height` |
-| A choice with three outcomes | `zoom(key == "0" ? 0 : (key == "-" ? -1 : 1))` | A `switch` with one case per action, as in [Reader+Input.swift](Tert/Reader/Reader+Input.swift) |
 | The active tab might be missing | `let current = tab!` | `guard let tab else { return }` when the command has nothing to act on. For a failed file open, tell the user what went wrong. |
 | A button needs padding | `contentWidth + 20` in layout and a separate `10` in drawing | Set `groupButton.titleInset = 10` once. Size the button with `contentWidth + 2 * groupButton.titleInset`. |
 | A comment should explain a choice | `// Subtract the header` | `// The bottom bar floats over the page, so only the header reduces the available height.` |
