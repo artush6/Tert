@@ -12,9 +12,9 @@ App (AppDelegate.swift)            creates the window, menus, applies appearance
      │   └─ Pane × 2               each wraps a ReaderPDF (a PDFView subclass) and a ZoomBadge
      ├─ Previews                   the floating thumbnail sidebar for the active pane
      ├─ HeaderBar                  transparent strip at the top; holds three Glass groups:
-     │   ├─ navGroup               Recent Files, Thumbnails
-     │   ├─ tabGroup               the tab strip (TabViewport → tabLine → tab buttons, tabPill, paneMarker)
-     │   └─ viewGroup              Open, Find, Layout, Split, Focus
+     │   ├─ navGroup               Thumbnails, Tab Groups, Recent Files
+     │   ├─ tabGroup               Open and the tab strip (TabViewport → tabLine → tab buttons, tabPill, paneMarker)
+     │   └─ viewGroup              Find, Layout, Split, Focus
      ├─ EdgeFade                   a soft gradient under the header so pages fade out behind it
      ├─ searchBar (Glass)          the find capsule
      └─ tools (Glass)              page and zoom controls at the bottom
@@ -25,13 +25,21 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 
 | File | Concern |
 |---|---|
-| `Reader/Reader.swift` | Properties, building the views (`setUp*`), keyboard monitor, `sync()` which shows the welcome screen or the reader |
+| `Reader/Reader.swift` | Properties, event monitor setup, `sync()` which shows the welcome screen or the reader |
+| `Reader/Reader+Controls.swift` | Set up the header, page controls, zoom and find buttons |
+| `Reader/Reader+Input.swift` | Handle shortcuts and use AppKit hit testing to switch panes only on a pane click |
+| `Reader/HeaderLayout.swift` | Pixel-aligned group frames and available tab width |
+| `Reader/ZoomCalculator.swift` | Calculate the scale for a single page or spread in points |
 | `Reader/Reader+Layout.swift` | `place()` computes every frame by hand; `placeHeader()`; `applyInsets()`; `animateLayout()` |
 | `Reader/Reader+Chrome.swift` | Thumbnails toggle, focus mode, hover-to-reveal in focus/full screen, find, zoom |
 | `Reader/Reader+Files.swift` | Open panel, sample, `open(_:)` (loads off the main thread), password prompt |
-| `Reader/Reader+Session.swift` | Save tabs at quit, restore them at launch |
+| `Reader/Reader+Session.swift` | Save groups at quit and load their documents on first selection |
 | `Reader/Reader+Preferences.swift` | Apply Settings changes to what's on screen |
-| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs; split, swap, stack; tab strip drawing; tab and layout menus |
+| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs; split, swap, stack; tab and layout menus |
+| `Tabs/Reader+Groups.swift` | Switch groups and manage the two group menus |
+| `Tabs/Reader+TabStrip.swift` | Place and reveal the current group's tab controls |
+
+**Groups.** The reader owns an ordinary group and an ordered array of named groups. Each `TabGroup` holds its tabs and remembers its selection. `Reader.tabs` accesses the current group. `GroupSession` handles saved paths and reading state on the import queue. The reader installs the results on the main thread.
 
 **Tabs and panes.** A `Tab` (`Tabs/Tab.swift`) is data only: one or two `Position`s (document, layout, page, point, zoom), which side is active, whether the split is side by side or stacked, and the divider fraction. The reader keeps exactly two `Pane` views and reuses them: selecting a tab saves the current panes' positions back into the old tab (`save()`), then loads the new tab's positions into the panes (`render()`). So memory per tab is the `PDFDocument`, not a view hierarchy.
 
@@ -44,7 +52,7 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 - **Pages under the glass.** Panes reach the top of the window. `applyInsets()` gives each `ReaderPDF` content insets equal to the header (and the bottom tools) so the first page starts below the header but scrolls under it. `ReaderPDF.go(to:)` corrects PDFKit ignoring those insets when jumping to a page.
 - **Glass.** `Design/Glass.swift` uses `NSGlassEffectView` (Liquid Glass) on macOS 26+ and an `NSVisualEffectView` blur on macOS 14–15.
 - **Motion.** All animation helpers live in `Design/Motion.swift` and turn themselves off when Reduce Motion is on.
-- **Tab bar styles.** `Preferences.tabBarStyle` picks *compact* (tabs sized to their titles) or *wide* (tabs share the whole strip). Both are drawn by `updateTabs()` in `Tabs/Reader+Tabs.swift`; wide mode rebuilds the tabs when the strip's width changes.
+- **Tab bar styles.** `Preferences.tabBarStyle` picks *compact* (tabs sized to their titles) or *wide* (tabs share the whole strip). Both use `TabItem` controls built by `Reader+TabStrip.swift`. A resize updates their frames in the same layout pass. `HeaderLayout` snaps the groups to backing pixels. The icon buttons stay in fixed slots as the header moves.
 
 ## Settings
 

@@ -68,3 +68,11 @@ Entries 1–3 describe choices made when the app was first built (by Codex, befo
 ### 12. The white (light) theme is the default (2026-12-21)
 **Why:** The owner wants Tert to look white out of the box, matching the icon. `Preferences.appearance` defaults to `light`; Settings still offers Light, Dark and System. People who already picked a value keep it, because only a missing key falls back to the default.
 **Reconsider if:** Following the system becomes the expectation for readers again; switch the fallback in `Preferences.appearance` back to `.system`.
+
+### 13. Reuse tab controls during resize (2026-12-22)
+
+This supersedes the wide-tab rebuild described in #7. Queuing a rebuild during layout left tab widths stale and created extra controls while dragging. `Reader+TabStrip.swift` measures titles when building the strip and updates frames synchronously for both styles. The header's side groups use fixed button slots. Pane selection follows the AppKit hit target because floating tools overlap document frames.
+
+### 14. Save named groups with the existing session (2026-12-22)
+
+The ordinary tab list retains its original keys. Named groups add local records and reuse the reader's two panes. Restore each group on first access to keep startup work proportional to the active group. Visited groups retain their books until their tabs close. Ungrouping preserves tabs. Turning off automatic reopening still leaves explicitly named groups available from Welcome.

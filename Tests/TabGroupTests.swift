@@ -1,0 +1,139 @@
+import AppKit
+import PDFKit
+import XCTest
+@testable import Tert
+
+@MainActor
+final class TabGroupTests: XCTestCase {
+    private func reader() -> Reader {
+        let reader = Reader()
+        reader.view.frame = NSRect(x: 0, y: 0, width: 1100, height: 740)
+        return reader
+    }
+
+    private func openSample(_ reader: Reader) throws -> Tab {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
+        let tab = Tab(try Importer.load(url))
+        reader.tabs.append(tab)
+        reader.select(tab)
+        return tab
+    }
+
+    private func restore(_ reader: Reader, from defaults: UserDefaults, reopen: Bool = true) {
+        let done = expectation(description: "Read saved group")
+        reader.restoreSession(from: defaults, reopen: reopen) { done.fulfill() }
+        wait(for: [done], timeout: 5)
+    }
+
+    func testSwitchWithSplitAndEmptyGroup() throws {
+        let reader = reader()
+        let first = try openSample(reader)
+        reader.toggleSplit()
+        reader.pdf.go(to: try XCTUnwrap(reader.pdf.document?.page(at: 2)))
+        reader.zoom(1)
+        let zoom = reader.pdf.scaleFactor
+        let second = try openSample(reader)
+        reader.select(first)
+        XCTAssertTrue(reader.groupMenu().items.contains { $0.title == "New Tab Group with 2 Tabs…" })
+
+        reader.createGroup(named: "Study", withCurrentTabs: true)
+        let study = reader.currentGroup
+        XCTAssertTrue(reader.ordinaryTabs.tabs.isEmpty)
+        XCTAssertEqual(study.tabs.count, 2)
+        reader.createGroup(named: "Empty", withCurrentTabs: false)
+        XCTAssertNil(reader.tab)
+        XCTAssertFalse(reader.welcome.isHidden)
+        XCTAssertTrue(reader.welcome.back.isHidden)
+        XCTAssertEqual(reader.welcome.groupButton.title, "Empty")
+        XCTAssertEqual(reader.welcome.title.font, NSFont.systemFont(ofSize: 32, weight: .semibold))
+
+        let option = try XCTUnwrap(reader.groupMenu().items.first { $0.title == "Study" } as? Command)
+        option.invoke()
+        XCTAssertTrue(reader.tab === first)
+        XCTAssertEqual(reader.tab?.active, 1)
+        XCTAssertEqual(reader.panes[1].pageIndex, 2)
+        XCTAssertEqual(reader.pdf.scaleFactor, zoom, accuracy: 0.001)
+        XCTAssertTrue(reader.tabs.last === second)
+        XCTAssertEqual(reader.panes.count, 2)
+    }
+
+    func testMoveAndUngroupKeepTheSameTabs() throws {
+        let reader = reader()
+        let first = try openSample(reader)
+        reader.createGroup(named: "Work", withCurrentTabs: false)
+        let work = reader.currentGroup
+        let second = try openSample(reader)
+        reader.switchGroup(to: reader.ordinaryTabs)
+        reader.moveTab(first, to: work)
+        XCTAssertNil(reader.tab)
+        XCTAssertTrue(reader.tabs.isEmpty)
+        reader.welcome.back.invoke()
+        XCTAssertNil(reader.tab)
+        reader.switchGroup(to: work)
+        XCTAssertTrue(reader.tab === first)
+        reader.removeCurrentGroup()
+        XCTAssertTrue(reader.namedGroups.isEmpty)
+        XCTAssertTrue(reader.tab === first)
+        XCTAssertTrue(reader.tabs.first === second)
+        XCTAssertEqual(reader.tabs.count, 2)
+    }
+
+    func testQuitRestoreAndSaveBeforeVisitingInactiveGroups() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = reader()
+        _ = try openSample(original)
+        original.createGroup(named: "Work", withCurrentTabs: false)
+        _ = try openSample(original)
+        original.orient(false)
+        original.zoom(1)
+        let scale = original.pdf.scaleFactor
+        original.saveSession(to: defaults)
+
+        let restored = reader()
+        restore(restored, from: defaults)
+        XCTAssertEqual(restored.currentGroup.name, "Work")
+        XCTAssertEqual(restored.tab?.views.count, 2)
+        XCTAssertEqual(restored.tab?.active, 1)
+        XCTAssertFalse(restored.split.isVertical)
+        XCTAssertEqual(restored.pdf.scaleFactor, scale, accuracy: 0.001)
+        XCTAssertTrue(restored.ordinaryTabs.tabs.isEmpty)
+        XCTAssertEqual(restored.ordinaryTabs.tabCount, "1 Tab")
+        restored.saveSession(to: defaults)
+
+        let next = reader()
+        restore(next, from: defaults)
+        let shared = next.pdf.document
+        next.switchGroup(to: next.ordinaryTabs)
+        let loaded = expectation(description: "Load ordinary tabs on demand")
+        Importer.queue.async { DispatchQueue.main.async { loaded.fulfill() } }
+        wait(for: [loaded], timeout: 5)
+        XCTAssertEqual(next.tabs.count, 1)
+        XCTAssertTrue(next.pdf.document === shared)
+        let disabled = reader()
+        restore(disabled, from: defaults, reopen: false)
+        XCTAssertNil(disabled.tab)
+        XCTAssertEqual(disabled.namedGroups.first?.name, "Work")
+        XCTAssertTrue(disabled.namedGroups.first?.tabs.isEmpty == true)
+    }
+
+    func testLegacySessionKeepsRemainingSideWhenFileIsMissing() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
+        let entry: [String: Any] = [
+            "paths": ["/missing-\(UUID().uuidString).pdf", url.path],
+            "pages": [0, 2], "styles": ["Book with Cover", "Single Page"], "active": 1
+        ]
+        defaults.set(["tabs": [entry], "selected": 0], forKey: "session")
+        let restored = reader()
+        restore(restored, from: defaults)
+        XCTAssertEqual(restored.tab?.views.count, 1)
+        XCTAssertEqual(restored.tab?.active, 0)
+        XCTAssertEqual(restored.pane.style, .page)
+        XCTAssertEqual(restored.pane.pageIndex, 2)
+        XCTAssertTrue(restored.pane.bestFit)
+    }
+}

@@ -11,6 +11,22 @@ This file holds the rules for anyone, human or agent, changing the code. `CLAUDE
 | [Docs/DATA_FLOW.md](Docs/DATA_FLOW.md) | What happens when a file opens, and everything Tert stores |
 | [Docs/DECISIONS.md](Docs/DECISIONS.md) | Why things are the way they are, and what not to undo lightly |
 
+## Write Swift the owner can change alone
+
+- Before editing, locate the owner of the behavior and read its callers and tests. State the behavior to preserve. Keep unrelated work and formatting out of the diff.
+- Use familiar Swift and concrete types. Write names that tell a reader what a value means, including units where ambiguous. Prefer `availableHeight`, `pageIndex` and `activeSide` to single letters.
+- Give each line one decision or calculation. Replace nested ternaries, stacked `min`/`max` calls and long chains with named steps. Reserve short guards for genuine early exits. Show normal failure paths instead of force-unwrapping input.
+- Keep dimensions close to the feature that owns them. Name repeated values and explain unusual offsets. Use the existing palette, motion helpers, controls and system fonts. Preserve the document's own typography.
+- Separate a calculation from AppKit when it can be tested with plain inputs. For an example, follow `Pane.fitPage()` into `ZoomCalculator.fitPage(header:gap:)`. Avoid a new abstraction for each line.
+- Aim for functions with one purpose, often 10–30 lines. Split by responsibility when a reader would have to hold several concerns in mind. Keep simple code together. Write brief comments about **why** an invariant, workaround or tradeoff matters.
+- Keep layout and scrolling cheap. Reuse controls and PDF views, avoid blocking the main thread with file reads, and avoid scheduling another layout for every resize event.
+
+## Before handing back a change
+
+1. Reproduce fixes with a focused regression test where possible. Give refactors examples that preserve the existing behavior, including boundary values. Check old sessions for changes to saved state.
+2. Run the tests below. For visible changes, launch a separate test copy using the bundled sample. Follow [Docs/REVIEW.md](Docs/REVIEW.md) for the applicable manual checks. Protect real documents, preferences and open sessions.
+3. Review `git diff --check` and the changed files. Explain what changed in plain language, which files to read first, what passed, and anything unverified. Keep local work separate from publishing, merging or replacing an installed app unless requested.
+
 ## Commands
 
 Run from the repository root. Xcode 26 or later (tested with 27.3). The app targets macOS 14.
@@ -19,7 +35,7 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 |---|---|
 | Regenerate the Xcode project (after adding, moving or deleting files, or editing `project.yml`) | `xcodegen generate` |
 | Build | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' build` |
-| Test (XCTest, `Tests/TertTests.swift`) | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' test` |
+| Test (XCTest, `Tests/`) | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' test` |
 | Release build | `xcodebuild -project Tert.xcodeproj -scheme Tert -configuration Release -derivedDataPath DerivedData build` (app at `DerivedData/Build/Products/Release/Tert.app`) |
 | Regenerate the app icon (overwrites `Panes.png` and `Panes-Dark.png` in `TertIcon.icon/Assets`) | `cat Tert/Brand/Emblem.swift Tools/Icon.swift > /tmp/icon.swift && swift /tmp/icon.swift` |
 | Regenerate the sample PDF | `python3 Tools/guide.py` (needs ReportLab, e.g. from a venv: `python3 -m venv /tmp/rl && /tmp/rl/bin/pip install reportlab && /tmp/rl/bin/python Tools/guide.py`) |
@@ -31,8 +47,8 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 ```
 Tert/
   App/          Launch, window, menus (main.swift, AppDelegate.swift, App+Menus.swift)
-  Reader/       The reading screen: Reader (the window's controller), panes, header, layout, chrome, files, session
-  Tabs/         Tab model, the tab strip and tab menus
+  Reader/       Reader controller, panes, HeaderLayout, ZoomCalculator, input, controls, chrome, files, session
+  Tabs/         Tab, TabGroup, GroupSession, tab strip, TabItem controls and menus
   Thumbnails/   The floating page-thumbnail sidebar
   Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
   Settings/     Preferences (every stored setting) and the Settings window
@@ -40,7 +56,7 @@ Tert/
   Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
   Brand/        The split-page mark (Emblem) and its welcome-screen view (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          XCTest suite and its EPUB fixture
+Tests/          Reader, layout, zoom and tab group tests plus the EPUB fixture
 Tools/          Icon renderer and sample-PDF generator (not part of the app)
 Docs/           These docs and the README screenshot
 project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked in

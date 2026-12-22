@@ -8,6 +8,11 @@ final class TertTests: XCTestCase {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
         return try Importer.load(url)
     }
+    // Use the fixture packaged with XCTest so the app never needs access to the source directory.
+    private func epubFixture() throws -> URL {
+        try XCTUnwrap(Bundle(for: TertTests.self).url(forResource: "Fixture", withExtension: "epub"))
+    }
+
     func testSplitAndRestoration() throws {
         let r = Reader()
         _ = r.view
@@ -67,7 +72,7 @@ final class TertTests: XCTestCase {
         _ = r.view
         r.root.frame = NSRect(x: 0,y: 0,width: 890,height: 600)
         let first = Tab(try sample())
-        let epub = URL(fileURLWithPath:#filePath).deletingLastPathComponent().appendingPathComponent("Fixture.epub")
+        let epub = try epubFixture()
         let second = try Importer.load(epub)
         r.tabs = [first]
         r.select(first)
@@ -122,8 +127,11 @@ final class TertTests: XCTestCase {
             let book = try Importer.load(url)
             XCTAssertTrue(book.pdf.string?.contains("Example") == true,ext)
         }
-        let page = try XCTUnwrap(try sample().pdf.page(at:0))
-        let image = page.thumbnail(of:CGSize(width:120,height:160),for:.mediaBox)
+        let book = try sample()
+        let page = try XCTUnwrap(book.pdf.page(at: 0))
+        let image = withExtendedLifetime(book) {
+            page.thumbnail(of: CGSize(width: 120, height: 160), for: .mediaBox)
+        }
         let bmp = try XCTUnwrap(NSBitmapImageRep(data:try XCTUnwrap(image.tiffRepresentation)))
         for (ext,format) in [("png",NSBitmapImageRep.FileType.png),("jpeg",.jpeg),("tiff",.tiff),("gif",.gif)] {
             let url = dir.appendingPathComponent("Example."+ext)
@@ -136,7 +144,7 @@ final class TertTests: XCTestCase {
     }
 
     func testEPUBOrder() throws {
-        let url = URL(fileURLWithPath:#filePath).deletingLastPathComponent().appendingPathComponent("Fixture.epub")
+        let url = try epubFixture()
         let book = try Importer.load(url)
         let str = try XCTUnwrap(book.pdf.string)
         XCTAssertTrue(str.contains("Chapter One"))

@@ -14,11 +14,15 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 ### Reader/
 | File | What it does |
 |---|---|
-| `Reader.swift` | The window's controller: all views and buttons, `setUp*` builders, keyboard shortcuts (`handle(_:)`), `sync()` |
+| `Reader.swift` | The window's controller: view ownership, `sync()` |
+| `Reader+Controls.swift` | Set up the header, page controls, zoom and find buttons |
+| `Reader+Input.swift` | Window keyboard shortcuts, hover and pane hit testing |
+| `HeaderLayout.swift` | Header size, button slots and available strip width |
+| `ZoomCalculator.swift` | Fit a page, spread or width without using a PDF view |
 | `Reader+Layout.swift` | Every frame (`place()`, `placeHeader()`), content insets under the glass, animated relayout |
 | `Reader+Chrome.swift` | Thumbnails toggle, focus mode, hover reveal, find, zoom |
 | `Reader+Files.swift` | Open panel, sample PDF, `open(_:beside:replace:)`, password prompt |
-| `Reader+Session.swift` | `saveSession()` / `restoreSession(then:)` |
+| `Reader+Session.swift` | Save the session and load groups as needed |
 | `Reader+Preferences.swift` | `applyPreferences()`: reacts to Settings |
 | `Pane.swift` | One side of the reader: PDF view, fit-to-page, page gap, zoom badge |
 | `ReaderPDF.swift` | `PDFView` subclass: content insets, `go(to:)` fix, horizontal wheel scrolling |
@@ -31,7 +35,12 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 |---|---|
 | `Tab.swift` | `Position` (where a pane is in a document) and `Tab` (one or two positions + split shape) |
 | `TabViewport.swift` | Clips and side-scrolls the tab strip |
-| `Reader+Tabs.swift` | Select / render / close tabs, split and swap, draws the strip in compact or wide style, tab and layout menus |
+| `Reader+Tabs.swift` | Select / render / close tabs, split and swap, tab and layout menus |
+| `TabGroup.swift` | A set of tabs with a name, selection and optional pending session |
+| `GroupSession.swift` | Save and restore tabs, including legacy records |
+| `Reader+Groups.swift` | Menus for creating, moving, switching, renaming and ungrouping |
+| `Reader+TabStrip.swift` | Arrange the titles and selection marker |
+| `TabItem.swift` | Title and controls for one side of a tab |
 
 ### Thumbnails/
 | File | What it does |
@@ -87,6 +96,10 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Resources/Info.plist` | Base Info.plist; XcodeGen merges `project.yml` properties into it |
 | `Resources/First Pages.pdf` | The sample opened by Help → First Pages and "Try a sample" |
 | `Resources/TertIcon.icon` | The app icon (Icon Composer): white by default, ink in the dark icon style |
+| `Docs/REVIEW.md` | Worked zoom example and manual checks for changes |
+| `Tests/ReaderLayoutTests.swift` | Resizing, symbol stability, split controls and display scale |
+| `Tests/TabGroupTests.swift` | Groups, split state, lazy restoration and migration |
+| `Tests/ZoomCalculatorTests.swift` | Page, width and spread calculations |
 | `Tests/TertTests.swift` | Split and restore, two files and welcome, floating controls, imports, EPUB order |
 | `Tools/Icon.swift` | Renders the icon's two layer images (`Panes.png`, `Panes-Dark.png`) from the emblem; the icon's pane colors live here |
 | `Tools/guide.py` | Generates the sample PDF (ReportLab) |

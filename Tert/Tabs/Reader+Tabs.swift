@@ -2,20 +2,26 @@ import AppKit
 import PDFKit
 
 extension Reader {
+    private var splitLength: CGFloat {
+        split.isVertical ? split.bounds.width : split.bounds.height
+    }
+
     func save() {
         guard let tab else { return }
-        for i in tab.views.indices {
-            tab.views[i] = panes[i].snapshot(tab.views[i].book)
+        for index in tab.views.indices {
+            let book = tab.views[index].book
+            tab.views[index] = panes[index].snapshot(book)
         }
-        let length = split.isVertical ? split.bounds.width : split.bounds.height
-        if tab.views.count == 2, length > 0 {
-            tab.fraction = (split.isVertical ? panes[0].frame.width : panes[0].frame.height) / length
+        if tab.views.count == 2, splitLength > 0 {
+            let first = panes[0].frame
+            let length = split.isVertical ? first.width : first.height
+            tab.fraction = length / splitLength
         }
     }
 
     func select(_ newTab: Tab?) {
         if newTab !== tab { save() }
-        if newTab == nil { lastTab = tab }
+        if let newTab { currentGroup.selected = newTab }
         tab = newTab
         render()
     }
@@ -33,11 +39,15 @@ extension Reader {
         sync()
         split.adjustSubviews()
         if let tab {
-            if dual { split.setPosition((split.isVertical ? split.bounds.width : split.bounds.height)*tab.fraction, ofDividerAt: 0) }
-            for i in tab.views.indices {
-                panes[i].layoutSubtreeIfNeeded()
-                panes[i].view.clearSelection()
-                panes[i].display(tab.views[i])
+            if dual {
+                let divider = splitLength * tab.fraction
+                split.setPosition(divider, ofDividerAt: 0)
+            }
+            for (index, position) in tab.views.enumerated() {
+                let pane = panes[index]
+                pane.layoutSubtreeIfNeeded()
+                pane.view.clearSelection()
+                pane.display(position)
             }
             root.window?.makeFirstResponder(pdf)
         }
@@ -46,123 +56,17 @@ extension Reader {
         refresh()
     }
 
-    /// Rebuilds the tab strip. Each document side is a title button; split tabs show two.
-    /// The selection pill and the active-side marker persist and slide to their new place.
-    func updateTabs() {
-        tabLine.subviews.filter { $0 !== tabPill && $0 !== paneMarker }.forEach { $0.removeFromSuperview() }
-        let room = stripRoom
-        builtStripRoom = room
-        let wide = Preferences.tabBarStyle == .wide
-        let gap: CGFloat = 6
-        // Wide: equal widths that fill the strip. Compact: each tab fits its title.
-        // Either way, once tabs reach their minimum width the strip scrolls.
-        let share = tabs.isEmpty ? room : ((room - gap * CGFloat(tabs.count - 1)) / CGFloat(tabs.count)).rounded(.down)
-        var x: CGFloat = 0
-        var selected = NSRect.zero
-        var marker: NSRect?
-        for t in tabs {
-            let start = x
-            let dual = t.views.count == 2
-            let isSelected = t === tab
-            for (i, state) in t.views.enumerated() {
-                let active = isSelected && t.active == i
-                let item = Button(nil, state.book.url.path)
-                item.bounces = false
-                item.cornerRadius = 14
-                let style = NSMutableParagraphStyle()
-                style.alignment = .center
-                style.lineBreakMode = .byTruncatingMiddle
-                let emphasis = isSelected && (active || !dual)
-                item.attributedTitle = NSAttributedString(string: state.book.name, attributes: [
-                    .font: NSFont.systemFont(ofSize: 12, weight: emphasis ? .medium : .regular),
-                    .foregroundColor: emphasis ? NSColor.ink : NSColor.secondaryLabelColor,
-                    .paragraphStyle: style])
-                item.lineBreakMode = .byTruncatingMiddle
-                let width: CGFloat
-                if wide {
-                    width = dual ? max(124, ((share - 1) / 2).rounded(.down)) : max(150, share)
-                } else {
-                    let text = item.attributedTitle.size().width
-                    let cap = dual ? min(220, max(124, room / 2)) : min(260, max(150, room))
-                    width = min(cap, max(dual ? 124 : 140, (text + 68).rounded()))
-                }
-                item.frame = NSRect(x: x, y: 0, width: width, height: 28)
-                item.titleInset = 28
-                item.selected = false
-                item.invoke = { [weak self] in
-                    guard let self else { return }
-                    if self.tab !== t { t.active = i; self.select(t) }
-                    else if dual { self.activate(i) }
-                }
-                item.context = { [weak self] in self?.tabMenu(t) ?? NSMenu() }
-
-                let close = Button("xmark", dual ? "Close This Side" : "Close " + state.book.name) { [weak self] in
-                    guard let self else { return }
-                    if dual {
-                        if self.tab !== t { self.select(t) }
-                        self.merge(keeping: 1 - i)
-                    } else { self.close(t) }
-                }
-                close.setIcon("xmark", size: 8.5, weight: .bold)
-                close.contentTintColor = .secondaryLabelColor
-                close.frame = NSRect(x: x + 8, y: 6, width: 16, height: 16)
-                var extras = [close]
-                if dual {
-                    let pick = Button("chevron.down", "Choose Document for This Side") { [weak self] in
-                        guard let self else { return }
-                        if self.tab !== t { self.select(t) }
-                        self.activate(i)
-                        self.paneMenu(i)
-                    }
-                    pick.setIcon("chevron.down", size: 8.5, weight: .bold)
-                    pick.contentTintColor = .secondaryLabelColor
-                    pick.frame = NSRect(x: x + width - 24, y: 6, width: 16, height: 16)
-                    extras.append(pick)
-                    if active { marker = NSRect(x: x + width / 2 - 7, y: 24, width: 14, height: 2) }
-                    if i == 0 {
-                        let separator = Surface()
-                        separator.fill = .separatorColor
-                        separator.frame = NSRect(x: x + width, y: 8, width: 1, height: 12)
-                        tabLine.addSubview(separator)
-                    }
-                }
-                // Close and choose buttons show on the selected tab, and on others while hovered.
-                for extra in extras { extra.alphaValue = isSelected ? 1 : 0 }
-                item.hovered = { over in
-                    for extra in extras { extra.transition(to: over || isSelected ? 1 : 0, duration: 0.12) }
-                }
-                tabLine.addSubview(item)
-                extras.forEach { tabLine.addSubview($0) }
-                x += width + (dual && i == 0 ? 1 : 0)
-            }
-            if isSelected { selected = NSRect(x: start, y: 0, width: x - start, height: 28) }
-            x += gap
-        }
-        tabLine.frame = NSRect(x: 0, y: 0, width: max(0, x - gap), height: 28)
-        slide(tabPill, to: selected == .zero ? nil : selected)
-        slide(paneMarker, to: marker)
-        root.needsLayout = true
-        root.layoutSubtreeIfNeeded()
-        tabsView.reveal(selected)
-    }
-
-    /// Moves a persistent strip view to `frame`, sliding when it was already showing.
-    private func slide(_ view: Surface, to frame: NSRect?) {
-        guard let frame else { view.isHidden = true; return }
-        if view.isHidden || view.frame == .zero || Motion.reduced {
-            view.frame = frame
-            view.isHidden = false
-            view.alphaValue = 1
-        } else {
-            Motion.run(Motion.standard) { view.animator().frame = frame }
-        }
-    }
-
-    func close(_ t: Tab) {
-        guard let index = tabs.firstIndex(where: { $0 === t }) else { return }
+    func close(_ item: Tab) {
+        guard let index = tabs.firstIndex(where: { $0 === item }) else { return }
         tabs.remove(at: index)
-        if tab === t { select(tabs.isEmpty ? nil : tabs[min(index,tabs.count-1)]) }
-        else { updateTabs() }
+        if tab !== item {
+            updateTabs()
+        } else if tabs.isEmpty {
+            select(nil)
+        } else {
+            let nextIndex = min(index, tabs.count - 1)
+            select(tabs[nextIndex])
+        }
     }
 
     func cycle(_ step: Int) {
@@ -191,6 +95,7 @@ extension Reader {
             self?.tabs.append(copy)
             self?.select(copy)
         }
+        addGroupDestinations(to: m, for: t)
         if t !== tabs.first { m.option("Move Left", symbol: "arrow.left") { [weak self] in self?.move(t,-1) } }
         if t !== tabs.last { m.option("Move Right", symbol: "arrow.right") { [weak self] in self?.move(t,1) } }
         m.addItem(.separator())
@@ -204,11 +109,13 @@ extension Reader {
         if tab.views.count == 2 { merge(keeping: tab.active) }
         else { showBeside(nil) }
     }
+
+    /// A missing second document means two independent views of the current one.
     func showBeside(_ other: Position?, vertical: Bool = true) {
         guard let tab else { return }
         save()
-        let main = tab.views[tab.active]
-        tab.views = [main,other ?? main]
+        let current = tab.views[tab.active]
+        tab.views = [current, other ?? current]
         tab.active = 1
         tab.sideBySide = vertical
         tab.fraction = 0.5
@@ -222,10 +129,12 @@ extension Reader {
         tab.fraction = 0.5
         render()
     }
-    func merge(keeping i: Int) {
-        guard let tab, tab.views.count == 2 else { return }
+
+    /// End the split without closing the tab or losing the chosen reading position.
+    func merge(keeping index: Int) {
+        guard let tab, tab.views.count == 2, tab.views.indices.contains(index) else { return }
         save()
-        tab.views = [tab.views[i]]
+        tab.views = [tab.views[index]]
         tab.active = 0
         render()
     }

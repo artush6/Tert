@@ -19,9 +19,13 @@ extension Reader {
     }
 
     func open(_ urls: [URL], beside: Bool = false, replace: Int? = nil) {
+        open(urls, in: currentGroup, beside: beside, replace: replace)
+    }
+
+    private func open(_ urls: [URL], in destination: TabGroup, beside: Bool = false, replace: Int? = nil) {
         guard let url = urls.first else { return }
         let target = tab
-        let existing = tabs.flatMap(\.views).map(\.book).first { $0.url == url }
+        let existing = groups.flatMap(\.tabs).flatMap(\.views).map(\.book).first { $0.url == url }
         busy += 1
         spinner.startAnimation(nil)
         Importer.queue.async {
@@ -32,7 +36,13 @@ extension Reader {
                 do {
                     let book = try result.get()
                     if !book.pdf.isLocked || self.unlock(book) {
-                        if beside, target != nil, target === self.tab {
+                        // Keep a batch together if the user switches groups during import.
+                        let group = self.groups.first { $0 === destination } ?? self.ordinaryTabs
+                        if group !== self.currentGroup {
+                            let opened = Tab(book)
+                            group.tabs.append(opened)
+                            group.selected = opened
+                        } else if beside, target != nil, target === self.tab {
                             self.showBeside(Position(book: book))
                         } else if let i = replace, let target, target === self.tab, target.views.indices.contains(i) {
                             self.save()
@@ -54,7 +64,7 @@ extension Reader {
                     alert.informativeText = error.localizedDescription
                     alert.runModal()
                 }
-                if urls.count > 1 { self.open(Array(urls.dropFirst())) }
+                if urls.count > 1 { self.open(Array(urls.dropFirst()), in: destination) }
             }
         }
     }

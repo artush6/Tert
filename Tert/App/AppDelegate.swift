@@ -56,6 +56,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    // A display change can alter the backing scale without resizing the window.
+    func windowDidChangeScreen(_ notification: Notification) {
+        reader.root.needsLayout = true
+    }
+
+    func windowDidChangeBackingProperties(_ notification: Notification) {
+        reader.root.needsLayout = true
+    }
+
     func windowWillEnterFullScreen(_ notification: Notification) { window.toolbar?.isVisible = false }
     func windowDidEnterFullScreen(_ notification: Notification) {
         reader.full = true

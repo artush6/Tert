@@ -10,6 +10,15 @@ enum Motion {
     static let standard: TimeInterval = 0.28
     static let slow: TimeInterval = 0.42
 
+    /// Keep buttons anchored while their parent slides on or off screen.
+    static func withoutAnimation(_ changes: () -> Void) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            context.allowsImplicitAnimation = false
+            changes()
+        }
+    }
+
     /// Runs `changes` inside an animation group. Use `view.animator()` inside for frames and alpha.
     static func run(_ duration: TimeInterval = standard, _ changes: () -> Void, completion: (() -> Void)? = nil) {
         NSAnimationContext.runAnimationGroup({ context in

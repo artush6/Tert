@@ -37,11 +37,19 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Focus / full screen | ⇧⌘F / Control ⌘F |
 | Close tab | ⌘W |
 
-Click a pane or its title to target it. The underline marks the active side. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace either document. Right-click the split button to stack panes or swap them. Drag the divider to adjust their sizes.
+Click a pane or its title to target it. The underline marks the active side. The floating page and zoom controls act on that side wherever you click on the bar. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace either document. Right-click the split button to stack panes or swap them. Drag the divider to adjust their sizes.
 
 Right-click a tab title to duplicate, move, close other tabs or compare it with the current document. Scroll the tab strip or use the overflow menu when the bar fills up.
 
 In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The header sits on the same line as the window buttons, and pages scroll underneath it. The header groups and the floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. Animations follow the system's Reduce Motion setting. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
+
+## Tab groups
+
+Click the chevron next to the sidebar icon or open **Tab Groups** on the welcome screen. Start an empty group or move all current tabs into a new one. Pick a group to return to its last selected tab. Right-click a title and choose **Move to Tab Group** to move just that tab, including both sides of a split.
+
+The checkmark shows the current group. The first menu item holds ordinary tabs. **Rename Tab Group** changes the name. **Ungroup Tabs** returns the group's tabs to the ordinary list and removes the group. Files stay untouched.
+
+Tert saves groups locally when you quit. On launch it loads the selected group first and waits to open the others until you choose them. With automatic reopening off, Tert starts on Welcome and named groups remain available.
 
 ## Settings
 
@@ -61,7 +69,7 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 - PNG, JPEG, HEIC, HEIF, WebP, GIF, BMP and TIFF use ImageIO. TIFF supports multiple pages. Animations display the first frame. Image previews have a 4096-pixel long-edge limit.
 - To bound conversion work, regular text imports are limited to 24 MiB. EPUB files have a 128 MiB archive limit, 8 MiB per extracted entry and a 24 MB total chapter limit.
 
-The reader never overwrites source files. Imports are local. Tabs use two reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
+The interface and text generated from plain text, Markdown and EPUB use the macOS system font. PDFs retain their own fonts. The reader never overwrites source files. Imports are local. Tabs use two reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
 
 ## Development
 

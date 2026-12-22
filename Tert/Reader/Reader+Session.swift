@@ -1,64 +1,72 @@
 import AppKit
 
-/// Saves the open tabs when Tert quits and reopens them at the next launch
-/// (Settings → Reopen tabs from last time). Stored in UserDefaults under `session`:
-/// file paths, page numbers and layouts per side, plus the split shape and selected tab.
 extension Reader {
-    private static let sessionKey = "session"
-
-    func saveSession() {
+    /// Keep the original tabs and selected keys at the top level for older sessions.
+    func saveSession(to defaults: UserDefaults = .standard) {
         save()
-        let entries: [[String: Any]] = tabs.map { t in
-            ["paths": t.views.map { $0.book.url.path },
-             "pages": t.views.map { $0.index },
-             "styles": t.views.map { $0.style.rawValue },
-             "active": t.active, "sideBySide": t.sideBySide, "fraction": Double(t.fraction)]
-        }
-        let selected = tab.flatMap { t in tabs.firstIndex { $0 === t } } ?? -1
-        UserDefaults.standard.set(["tabs": entries, "selected": selected], forKey: Self.sessionKey)
+        var session = ordinaryTabs.session
+        session["groups"] = namedGroups.map(\.session)
+        session["currentGroup"] = currentGroup.name
+        defaults.set(session, forKey: "session")
     }
 
-    /// Loads last session's files off the main thread, rebuilds their tabs, then calls `done`.
-    /// Files that moved, vanished or need a password are skipped.
-    func restoreSession(then done: @escaping () -> Void) {
-        guard Preferences.restoreTabs,
-              let session = UserDefaults.standard.dictionary(forKey: Self.sessionKey),
-              let entries = session["tabs"] as? [[String: Any]], !entries.isEmpty else { done(); return }
-        let selected = session["selected"] as? Int ?? -1
+    /// Build the menu immediately. Inactive groups only need paths until first use.
+    func restoreSession(from defaults: UserDefaults = .standard, reopen: Bool = Preferences.restoreTabs,
+                        then done: @escaping () -> Void) {
+        guard let session = defaults.dictionary(forKey: "session") else {
+            done()
+            return
+        }
+        let storedGroups = session["groups"] as? [[String: Any]] ?? []
+        namedGroups = storedGroups.compactMap { record in
+            guard let name = record["name"] as? String else { return nil }
+            let group = TabGroup(name: name)
+            group.pending = record
+            return group
+        }
+        refreshGroupTitle()
+        guard reopen else {
+            done()
+            return
+        }
+        var ordinary = session
+        ordinary.removeValue(forKey: "groups")
+        ordinaryTabs.pending = ordinary
+        if let name = session["currentGroup"] as? String,
+           let saved = namedGroups.first(where: { $0.name == name }) {
+            currentGroup = saved
+        }
+        refreshGroupTitle()
+        loadGroup(currentGroup, then: done)
+    }
+
+    func loadGroup(_ group: TabGroup, then done: @escaping () -> Void = {}) {
+        guard let record = group.pending, !group.loading else {
+            done()
+            return
+        }
+        group.loading = true
         busy += 1
         spinner.startAnimation(nil)
+        let openBooks = groups.flatMap(\.tabs).flatMap(\.views).map(\.book)
         Importer.queue.async {
-            var loaded: [String: Book] = [:]
-            let books: [[Book]] = entries.map { entry in
-                (entry["paths"] as? [String] ?? []).compactMap { path in
-                    if let book = loaded[path] { return book }
-                    guard FileManager.default.fileExists(atPath: path),
-                          let book = try? Importer.load(URL(fileURLWithPath: path)), !book.pdf.isLocked else { return nil }
-                    loaded[path] = book
-                    return book
-                }
-            }
+            let restored = GroupSession.restore(record, reusing: openBooks)
             DispatchQueue.main.async {
+                group.pending = nil
+                group.loading = false
                 self.busy -= 1
                 if self.busy == 0 { self.spinner.stopAnimation(nil) }
-                var chosen: Tab?
-                for (i, entry) in entries.enumerated() {
-                    let sides = books[i]
-                    guard let first = sides.first else { continue }
-                    let t = Tab(first)
-                    let pages = entry["pages"] as? [Int] ?? []
-                    let styles = entry["styles"] as? [String] ?? []
-                    t.views = sides.enumerated().map { n, book in
-                        Position(book: book, style: styles.indices.contains(n) ? ReadingLayout(rawValue: styles[n]) ?? .vertical : .vertical,
-                                 index: pages.indices.contains(n) ? pages[n] : 0)
+
+                // A file may have opened or moved here while the disk reads were pending.
+                group.tabs.insert(contentsOf: restored.tabs, at: 0)
+                if group.selected == nil { group.selected = restored.selected }
+                if group === self.currentGroup {
+                    if self.tab == nil {
+                        self.select(group.selection)
+                    } else {
+                        self.updateTabs()
                     }
-                    t.active = min(max(0, entry["active"] as? Int ?? 0), t.views.count - 1)
-                    t.sideBySide = entry["sideBySide"] as? Bool ?? true
-                    t.fraction = CGFloat(entry["fraction"] as? Double ?? 0.5)
-                    self.tabs.append(t)
-                    if i == selected { chosen = t }
                 }
-                if let t = chosen ?? self.tabs.last { self.select(t) }
                 done()
             }
         }

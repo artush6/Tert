@@ -87,7 +87,7 @@ enum Importer {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = 5
         style.paragraphSpacing = 6
-        let body = NSFont(name: "Georgia", size: 15) ?? .systemFont(ofSize: 15)
+        let body = NSFont.systemFont(ofSize: 15)
         let attrs: [NSAttributedString.Key: Any] = [.font: body, .paragraphStyle: style, .foregroundColor: NSColor.black]
         if !markdown { return NSAttributedString(string: source, attributes: attrs) }
         var code = false
@@ -108,7 +108,7 @@ enum Importer {
                 for run in inline.runs {
                     let intent = run.inlinePresentationIntent ?? []
                     var a = attributes
-                    var font = a[.font] as! NSFont
+                    var font = a[.font] as? NSFont ?? body
                     var traits = font.fontDescriptor.symbolicTraits
                     if intent.contains(.stronglyEmphasized) { traits.insert(.bold) }
                     if intent.contains(.emphasized) { traits.insert(.italic) }

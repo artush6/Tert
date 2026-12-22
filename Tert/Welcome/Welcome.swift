@@ -5,10 +5,11 @@ import PDFKit
 /// Recent files come from macOS's per-app history; pins are stored by Tert.
 final class Welcome: Surface {
     let back = Button("chevron.left", "Return to Open Tabs  Esc")
+    let groupButton = Button(nil, "Tab Groups")
     let open = Button(nil, "Open Documents")
     let tour = Button(nil, "Open First Pages")
     let mark = Mark()
-    let title = label("Tert", 36)
+    let title = label("Tert", 32, weight: .semibold, color: .ink)
     let heading = label("Recent Files", 20, weight: .semibold, color: .ink)
     let toggle = ViewToggle()
     let sort = Button("arrow.up.arrow.down", "Sort Recent Files")
@@ -30,8 +31,6 @@ final class Welcome: Surface {
     override init(frame: NSRect) {
         super.init(frame: frame)
         fill = .paper
-        title.font = NSFont(name: "Baskerville", size: 34)
-        title.textColor = .ink
         title.alignment = .left
         heading.alignment = .left
         open.style = .primary
@@ -52,7 +51,7 @@ final class Welcome: Surface {
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(loadVisible),
             name: NSView.boundsDidChangeNotification, object: scroll.contentView)
-        [back, mark, title, heading, toggle, sort, open, tour, scroll, empty].forEach { addSubview($0) }
+        [back, groupButton, mark, title, heading, toggle, sort, open, tour, scroll, empty].forEach { addSubview($0) }
         sort.invoke = { [weak self] in self?.showSort() }
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -147,6 +146,9 @@ final class Welcome: Surface {
         let (inset, width) = column
         let right = inset + width
         back.frame = NSRect(x: leading, y: 12, width: 30, height: 28)
+        let groupStart = back.isHidden ? leading : back.frame.maxX + 4
+        let groupWidth = min(240, groupButton.intrinsicContentSize.width + 24)
+        groupButton.frame = NSRect(x: groupStart, y: 12, width: groupWidth, height: 28)
         mark.frame = NSRect(x: inset - 2, y: 66, width: 36, height: 36)
         title.frame = NSRect(x: inset + 42, y: 62, width: 120, height: 44)
         open.frame = NSRect(x: right - 120, y: 66, width: 120, height: 34)
