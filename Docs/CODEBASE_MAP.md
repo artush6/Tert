@@ -96,7 +96,7 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Resources/Info.plist` | Base Info.plist; XcodeGen merges `project.yml` properties into it |
 | `Resources/First Pages.pdf` | The sample opened by Help → First Pages and "Try a sample" |
 | `Resources/TertIcon.icon` | The app icon (Icon Composer): white by default, ink in the dark icon style |
-| `Docs/REVIEW.md` | Worked zoom example and manual checks for changes |
+| `Docs/REVIEW.md` | Worked Swift examples for zoom, split panes and layout, plus manual checks |
 | `Tests/ReaderLayoutTests.swift` | Resizing, symbol stability, split controls and display scale |
 | `Tests/TabGroupTests.swift` | Groups, split state, lazy restoration and migration |
 | `Tests/ZoomCalculatorTests.swift` | Page, width and spread calculations |

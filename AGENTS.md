@@ -21,6 +21,44 @@ This file holds the rules for anyone, human or agent, changing the code. `CLAUDE
 - Aim for functions with one purpose, often 10–30 lines. Split by responsibility when a reader would have to hold several concerns in mind. Keep simple code together. Write brief comments about **why** an invariant, workaround or tradeoff matters.
 - Keep layout and scrolling cheap. Reuse controls and PDF views, avoid blocking the main thread with file reads, and avoid scheduling another layout for every resize event.
 
+### Examples to follow in a diff
+
+**Fit Page.** Preserve the largest permitted zoom that fits the whole page or spread. This old line made the reader work out the page dimensions, available space and zoom limits all at once.
+
+```swift
+fitScale = max(0.01, min(12, min((bounds.width - count * gap - 2) / (max(1, box.width) * count),
+                                 height / max(1, box.height))))
+```
+
+Use the steps in [ZoomCalculator.swift](Tert/Reader/ZoomCalculator.swift). Each name should answer a question you might ask while debugging.
+
+```swift
+let edgeAllowance: CGFloat = 2
+let availableWidth = viewport.width - columns * gap - edgeAllowance
+let availableHeight = viewport.height - header - gap - edgeAllowance
+
+// PDFKit may report an empty page box while a document loads.
+let spreadWidth = max(1, page.width) * columns
+let pageHeight = max(1, page.height)
+let horizontalScale = availableWidth / spreadWidth
+let verticalScale = availableHeight / pageHeight
+return limited(min(horizontalScale, verticalScale))
+```
+
+If a page fits across but gets cut off at the bottom, inspect `availableHeight` and `verticalScale` first. `limited` applies the same 1% and 1,200% bounds as the PDF view. Keep the two divisions together so the reader can compare them.
+
+**Other common decisions.** Use these as patterns when editing the surrounding code.
+
+| Situation | Avoid | Prefer |
+|---|---|---|
+| A single, obvious choice | A new helper just to choose width or height | `let length = split.isVertical ? first.width : first.height` |
+| A choice with three outcomes | `zoom(key == "0" ? 0 : (key == "-" ? -1 : 1))` | A `switch` with one case per action, as in [Reader+Input.swift](Tert/Reader/Reader+Input.swift) |
+| The active tab might be missing | `let current = tab!` | `guard let tab else { return }` when the command has nothing to act on. For a failed file open, tell the user what went wrong. |
+| A button needs padding | `contentWidth + 20` in layout and a separate `10` in drawing | Set `groupButton.titleInset = 10` once. Size the button with `contentWidth + 2 * groupButton.titleInset`. |
+| A comment should explain a choice | `// Subtract the header` | `// The bottom bar floats over the page, so only the header reduces the available height.` |
+
+For a similar change, read the [worked examples and checks](Docs/REVIEW.md) before choosing a helper or changing a test.
+
 ## Before handing back a change
 
 1. Reproduce fixes with a focused regression test where possible. Give refactors examples that preserve the existing behavior, including boundary values. Check old sessions for changes to saved state.
