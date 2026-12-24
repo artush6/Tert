@@ -1,15 +1,16 @@
 import AppKit
 import PDFKit
 
-/// The window's controller: owns the tabs, the two panes, the floating controls and
-/// the welcome screen. Layout lives in Reader+Layout, focus/hover/find/zoom in
-/// Reader+Chrome, controls in Reader+Controls, and tabs and groups in Tabs/.
-final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
+/// The window's controller: owns the tabs, the panes, the floating controls and the welcome
+/// screen. Layout lives in Reader+Layout, focus/hover/find/zoom in Reader+Chrome, controls in
+/// Reader+Controls, tabs and groups in Tabs/, splits in Splits/ and dropped files in Drop/.
+final class Reader: NSViewController, NSTextFieldDelegate {
     /// Height of the floating header. Matches the title bar of a unified toolbar,
     /// so the window buttons sit on the same line as the glass groups.
     static let barHeight = HeaderLayout.height
 
-    let root = DropSurface()
+    let root = Surface()
+    let drop = DropOverlay()
     let welcome = Welcome()
     let header = HeaderBar()
     let fade = EdgeFade()
@@ -17,14 +18,17 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
     let tabGroup = Glass()
     let viewGroup = Glass()
     let sidebar = Previews()
-    let split = NSSplitView()
-    let panes = [Pane(), Pane()]
+    let split = SplitView()
+    /// Reused by every tab. A tab with three documents uses the first three.
+    var panes: [Pane] = []
     let tabsView = TabViewport()
     let tabLine = Surface()
     /// The selected tab's background. Lives in `tabLine` and slides between tabs.
     let tabPill = Surface()
     /// The short line under the active side of a split tab.
     let paneMarker = Surface()
+    /// Shows where a file dragged over the tabs would open.
+    let dropMarker = Surface()
     let groupButton = Button("chevron.down", "Tab Groups")
     let home = Button("square.grid.2x2", "Recent Files  ⌘N")
     let showPages = Button("sidebar.left", "Thumbnails  ⌥⌘1")
@@ -32,7 +36,7 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
     let add = Button("plus", "Open Files  ⌘O")
     let findButton = Button("magnifyingglass", "Find  ⌘F")
     let mode = Button(ReadingLayout.vertical.symbol, "Page Layout")
-    let divide = Button("rectangle.split.2x1", "Split  ⌘D   ·   Right-click for options")
+    let divide = Button("rectangle.split.2x1", "Split Layouts   ·   ⌘D splits")
     let focus = Button("arrow.up.left.and.arrow.down.right", "Focus  ⇧⌘F   ·   Esc to leave")
     let searchBar = Glass()
     let search = NSSearchField()
@@ -76,7 +80,8 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
     /// Keeps the sidebar visible while it slides out.
     var sidebarClosing = false
     private var modeSymbol = ""
-    var splitSymbol = "rectangle.split.2x1"
+    /// The layout drawn on the split button.
+    var shownArrangement: SplitArrangement?
     var selectedTabFrame = NSRect.zero
     var tabItems: [TabItem] = []
     /// The strip width the tabs were last sized for.
@@ -88,7 +93,6 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         root.fill = .canvas
-        root.accept = { [weak self] in self?.open($0) }
         setUpWelcome()
         setUpGroups()
         setUpSidebar()
@@ -96,10 +100,11 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
         setUpHeader()
         setUpTools()
         setUpFind()
+        setUpDrop()
         spinner.style = .spinning
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
-        [split, sidebar, fade, tools, header, searchBar, welcome, spinner].forEach { root.addSubview($0) }
+        [split, sidebar, fade, tools, header, searchBar, welcome, spinner, drop].forEach { root.addSubview($0) }
         NotificationCenter.default.addObserver(forName: Preferences.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.applyPreferences()
         }
@@ -121,7 +126,7 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
         welcome.compare = { [weak self] url in
             guard let self, let t = self.currentGroup.selection else { return }
             self.select(t)
-            self.open([url], beside: true)
+            self.open([url], placement: .split(.right))
         }
         welcome.reload()
         welcome.open.invoke = { [weak self] in self?.choose() }
@@ -139,18 +144,6 @@ final class Reader: NSViewController, NSSplitViewDelegate, NSTextFieldDelegate {
             guard let self, let page = self.pdf.document?.page(at: index) else { return }
             self.pdf.go(to: page)
             self.root.window?.makeFirstResponder(self.pdf)
-        }
-    }
-
-    private func setUpSplit() {
-        split.isVertical = true
-        split.dividerStyle = .thin
-        split.delegate = self
-        split.addArrangedSubview(panes[0])
-        for p in panes {
-            for event in [Notification.Name.PDFViewPageChanged, .PDFViewScaleChanged] {
-                NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: event, object: p.view)
-            }
         }
     }
 

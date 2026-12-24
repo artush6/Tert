@@ -17,7 +17,7 @@ extension Reader {
         loadGroup(destination)
     }
 
-    /// Move the actual tabs, including both sides of any split. An empty group
+    /// Move the actual tabs, including every pane of a split. An empty group
     /// opens on the welcome screen where the user can choose the first file.
     func createGroup(named name: String, withCurrentTabs: Bool) {
         let destination = TabGroup(name: name)

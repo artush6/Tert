@@ -30,7 +30,7 @@ extension Reader {
     /// The floating controls overlap both pages. Follow AppKit's actual click target
     /// so a click on the toolbar, a text field or the divider keeps the active pane.
     func activatePane(at windowPoint: NSPoint) {
-        guard tab?.views.count == 2, let parent = root.superview else { return }
+        guard tab?.isSplit == true, let parent = root.superview else { return }
         let pointInParent = parent.convert(windowPoint, from: nil)
         guard let target = root.hitTest(pointInParent) else { return }
         if let index = panes.firstIndex(where: { target === $0 || target.isDescendant(of: $0) }) {

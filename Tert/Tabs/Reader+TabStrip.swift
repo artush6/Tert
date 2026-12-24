@@ -3,7 +3,7 @@ import AppKit
 extension Reader {
     /// Build controls when the tabs or selection change. Resizing reuses these views.
     func updateTabs() {
-        for view in tabLine.subviews where view !== tabPill && view !== paneMarker {
+        for view in tabLine.subviews where ![tabPill, paneMarker, dropMarker].contains(view) {
             view.removeFromSuperview()
         }
         tabItems = tabs.flatMap { tab in
@@ -13,6 +13,17 @@ extension Reader {
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         revealTab()
+        refreshPanes()
+    }
+
+    /// Each tab's frame in the strip. A split tab spans both of its titles.
+    var tabFrames: [NSRect] {
+        var titles = tabItems.map(\.title.frame)[...]
+        return tabs.map { tab in
+            let sides = titles.prefix(tab.views.count)
+            titles = titles.dropFirst(tab.views.count)
+            return sides.reduce(NSRect.null) { $0.union($1) }
+        }
     }
 
     func revealTab() {
@@ -54,7 +65,7 @@ extension Reader {
         slide(paneMarker, to: marker, animated: animated)
     }
 
-    private func slide(_ view: Surface, to frame: NSRect?, animated: Bool) {
+    func slide(_ view: Surface, to frame: NSRect?, animated: Bool) {
         guard let frame else {
             view.isHidden = true
             return

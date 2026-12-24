@@ -1,6 +1,6 @@
 # Tert: rules for coding agents
 
-Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, a split view, thumbnails and a welcome screen of recent files. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, thumbnails and a welcome screen of recent files. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -96,6 +96,8 @@ Tert/
   App/          Launch, window, menus (main.swift, AppDelegate.swift, App+Menus.swift)
   Reader/       Reader controller, panes, HeaderLayout, ZoomCalculator, input, controls, chrome, files, session
   Tabs/         Tab, TabGroup, GroupSession, tab strip, TabItem controls and menus
+  Splits/       How a tab is divided into panes: the arrangement, split view, dividers, pane buttons, split menus
+  Drop/         Dragging files and panes over the window: where a drop goes and the animated preview
   Thumbnails/   The floating page-thumbnail sidebar
   Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
   Settings/     Preferences (every stored setting) and the Settings window
@@ -103,9 +105,10 @@ Tert/
   Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
   Brand/        The split-page mark (Emblem) and its welcome-screen view (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          Reader, layout, zoom, tab group and LaTeX tests plus the EPUB fixture
+Tests/          Reader, layout, zoom, reading position, split, drop, tab group, icon and LaTeX tests plus the EPUB fixture
 Tools/          Icon renderer and sample-PDF generator (not part of the app)
 Docs/           These docs and the README screenshot
+CHANGELOG.md    What changed for users in each version
 project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked in
 ```
 
@@ -113,6 +116,8 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 
 - **A new screen or panel** gets its own folder under `Tert/` (like `Welcome/`, `Thumbnails/`).
 - **New reader behavior** goes in a `Reader+<Concern>.swift` extension in `Reader/` (or `Tabs/` for tab behavior), not in `Reader.swift`, which is already near its size limit.
+- **Split behavior** goes in `Splits/`. Work out the shape in `SplitArrangement` (plain values, tested without a window) and change tabs through `Reader+Splits.swift`.
+- **Drop behavior** goes in `Drop/`. Where a drop lands is decided in `DropMap` (plain geometry). Don't register other views for file drags.
 - **A new setting**: add a property to `Settings/Preferences.swift`, a row in `Settings/SettingsWindowController.swift`, and react in `Reader/Reader+Preferences.swift`. Never read `UserDefaults` for a setting anywhere else.
 - **A reusable control or visual primitive** goes in `Design/`. Feature-specific views stay in their feature folder.
 - **A new file format** goes in `Import/` and must not touch AppKit views.
@@ -139,6 +144,6 @@ Update them in the same change as the code:
 | Who owns what, threading, the build, window chrome | Docs/ARCHITECTURE.md |
 | Anything stored (UserDefaults keys, session format) or how a file gets opened | Docs/DATA_FLOW.md |
 | A choice someone could undo by mistake | Add an entry to Docs/DECISIONS.md. Never rewrite an old entry; mark it superseded |
-| What a user sees or does (shortcuts, settings, formats) | README.md |
+| What a user sees or does (shortcuts, settings, formats) | README.md and an entry in CHANGELOG.md |
 
 Write for a person who doesn't know the code: say what something does and why, in plain words, and name the file.

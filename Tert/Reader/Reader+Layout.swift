@@ -40,6 +40,7 @@ extension Reader {
         guard size.width > 0, size.height > 0 else { return }
         welcome.frame = root.bounds
         welcome.leading = leadingInset
+        drop.frame = root.bounds
 
         // Leave room for the system menu when the full-screen controls appear.
         let top: CGFloat = full && immersive ? 32 : 0

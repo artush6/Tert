@@ -82,3 +82,22 @@ The ordinary tab list retains its original keys. Named groups add local records 
 `Import/LaTeX.swift` uses pdfLaTeX from MacTeX or BasicTeX so Tert can display equations, figures and cross-references without shipping a TeX distribution. The source preview keeps files readable when the tool or a package is missing.
 
 Opening a file can also happen automatically during session restore. Even with shell escape disabled, TeX can read and write files. Keep the compiler inside the macOS sandbox, restrict project inputs, confine writes to a fresh temporary directory and bound each pass. If macOS cannot apply the profile, show source. Never retry without the sandbox.
+
+### 16. Draw toolbar icons whole on displays that aren't Retina (2026-12-24)
+**Why:** Icons were cropped when the window sat on a 1x monitor and whole again on a Retina one. `Button` overrides `draw(_:)`, which makes AppKit draw through the button's cell, and on a 1x window that path clips an SF Symbol to its smaller alignment rectangle. `InsetCell.drawImage` in `Design/Button.swift` now draws the full image itself.
+**Don't undo by mistake:** The override looks redundant on a Retina display. `Tests/ButtonIconTests.swift` fakes a 1x window to show why it's there.
+
+### 17. One click-through overlay receives every drag (2026-12-24)
+**Why:** Drops only worked on parts of the window without a page. PDFKit's views register for file drags themselves, so they took the drop and did nothing with it. `DropOverlay` lies on top of everything and is the only drop handler. It returns nil from `hitTest`, which AppKit uses for clicks but not for finding a drag's destination, so it never blocks the pages.
+**Cost:** It relies on that AppKit behavior. This replaces `Design/DropSurface.swift`.
+**Reconsider if:** A macOS update makes drops land on the page again; then unregister the drag types on PDFKit's views.
+
+### 18. Splits are a nested arrangement of up to six panes (2026-12-24)
+**Why:** The owner asked for a third, fourth and further documents, divided differently. `NSSplitView` holds one row or column, so mixed layouts would need split views nested inside each other and rebuilt on each change. A small value type (`SplitArrangement`) describes any mix, can be tested without a window, and gives the menus, drops and session one shared language. Six is a limit of usefulness: beyond that, panes are too small to read in a normal window.
+**How it behaves:** The split button now opens a menu of layouts. ⌘D still switches between one pane and two. Split Right and Split Below always add a pane; before, they turned an existing split. Layouts with fewer panes than are open aren't offered, because choosing one would have to close documents.
+**Stored data:** The session gained an `arrangement` key. The old `sideBySide` and `fraction` keys are still read and written (Docs/DATA_FLOW.md).
+**Don't undo by mistake:** Dropping the old keys breaks sessions saved by earlier versions and going back to one.
+
+### 19. Save our own reading position, not PDFKit's (2026-12-24)
+**Why:** Pages crept up about 20 points on every tab switch, and could end up under the header after a split. PDFKit's `currentDestination` measures from the bottom content inset and `go(to:)` from the top one, so saving with one and restoring with the other moves the page. Resizing the window moved the page as well. `ReaderPDF.spot` records the point just below the header and `restore(_:)` puts it back there.
+**Don't undo by mistake:** Going back to `currentDestination` looks simpler and brings the drift back. `Tests/ReadingPositionTests.swift` covers it.

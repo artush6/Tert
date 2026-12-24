@@ -19,14 +19,22 @@ extension TabGroup {
 /// means fit page. Missing zoom values in older sessions have the same meaning.
 enum GroupSession {
     static func entry(_ tab: Tab) -> [String: Any] {
-        [
+        // Older versions show at most two panes and read only this direction and share.
+        var sideBySide = true
+        var fraction: CGFloat = 0.5
+        if case .split(let direction, let share, _, _) = tab.arrangement {
+            sideBySide = direction
+            fraction = share
+        }
+        return [
             "paths": tab.views.map { $0.book.url.path },
             "pages": tab.views.map(\.index),
             "styles": tab.views.map { $0.style.rawValue },
             "zooms": tab.views.map { Double($0.zoom ?? 0) },
             "active": tab.active,
-            "sideBySide": tab.sideBySide,
-            "fraction": Double(tab.fraction)
+            "sideBySide": sideBySide,
+            "fraction": Double(fraction),
+            "arrangement": tab.arrangement.record
         ]
     }
 
@@ -62,8 +70,15 @@ enum GroupSession {
 
         // Use the original side index even when a missing file collapses the split.
         var positions: [Position] = []
-        for (side, path) in paths.prefix(2).enumerated() {
-            guard let book = load(path) else { continue }
+        var arrangement = restoreArrangement(entry, count: min(paths.count, SplitArrangement.maximumPanes))
+        var active = entry["active"] as? Int ?? 0
+        for (side, path) in paths.prefix(SplitArrangement.maximumPanes).enumerated() {
+            guard let book = load(path) else {
+                // The panes restored so far keep their numbers, so this one's is their count.
+                arrangement = arrangement.removing(positions.count)
+                if active > positions.count { active -= 1 }
+                continue
+            }
             var position = Position(book: book)
             if pages.indices.contains(side) { position.index = pages[side] }
             if styles.indices.contains(side) { position.style = ReadingLayout(rawValue: styles[side]) ?? .vertical }
@@ -73,9 +88,19 @@ enum GroupSession {
         guard let first = positions.first else { return nil }
         let tab = Tab(first.book)
         tab.views = positions
-        if let active = entry["active"] as? Int, positions.indices.contains(active) { tab.active = active }
-        tab.sideBySide = entry["sideBySide"] as? Bool ?? true
-        tab.fraction = CGFloat(entry["fraction"] as? Double ?? 0.5)
+        tab.active = min(max(0, active), positions.count - 1)
+        tab.arrangement = arrangement
         return tab
+    }
+
+    /// Sessions from before more than two panes only hold a direction and a share.
+    private static func restoreArrangement(_ entry: [String: Any], count: Int) -> SplitArrangement {
+        if let record = entry["arrangement"] as? [String: Any], let saved = SplitArrangement(record: record),
+           saved.count == count {
+            return saved
+        }
+        guard count == 2 else { return .columns(count) }
+        return .split(sideBySide: entry["sideBySide"] as? Bool ?? true,
+                      fraction: CGFloat(entry["fraction"] as? Double ?? 0.5), first: .pane, second: .pane)
     }
 }

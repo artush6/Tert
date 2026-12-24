@@ -1,6 +1,6 @@
 import AppKit
 
-/// One clickable title. A split tab has two titles and a thin divider between them.
+/// One clickable title. A split tab has a title for each pane, with thin dividers between them.
 struct TabItem {
     let title: Button
     let close: Button
@@ -9,10 +9,13 @@ struct TabItem {
     let selected: Bool
     let active: Bool
     private let titleWidth: CGFloat
+    /// How many panes the tab has.
+    private let sides: Int
 
     init(reader: Reader, tab: Tab, side: Int) {
         let book = tab.views[side].book
-        let split = tab.views.count == 2
+        let split = tab.isSplit
+        sides = tab.views.count
         let selected = reader.tab === tab
         self.selected = selected
         active = selected && tab.active == side
@@ -41,28 +44,28 @@ struct TabItem {
             }
         }
         title.context = { [weak reader] in reader?.tabMenu(tab) ?? NSMenu() }
-        close = Button(nil, split ? "Close This Side" : "Close " + book.name) { [weak reader] in
+        close = Button(nil, split ? "Close This Pane" : "Close " + book.name) { [weak reader] in
             guard let reader else { return }
             if split {
                 if reader.tab !== tab { reader.select(tab) }
-                reader.merge(keeping: 1 - side)
+                reader.closePane(side)
             } else {
                 reader.close(tab)
             }
         }
         close.setIcon("xmark", size: 8.5, weight: .bold)
         if split {
-            picker = Button(nil, "Choose Document for This Side") { [weak reader] in
+            picker = Button(nil, "Document, Move and Close") { [weak reader] in
                 guard let reader else { return }
                 if reader.tab !== tab { reader.select(tab) }
                 reader.activate(side)
-                reader.paneMenu(side)
+                reader.showPaneMenu(side)
             }
             picker?.setIcon("chevron.down", size: 8.5, weight: .bold)
         } else {
             picker = nil
         }
-        separator = split && side == 0 ? Surface() : nil
+        separator = side < tab.views.count - 1 ? Surface() : nil
         separator?.fill = .separatorColor
         if let separator { reader.tabLine.addSubview(separator) }
         reader.tabLine.addSubview(title)
@@ -78,15 +81,16 @@ struct TabItem {
     }
 
     func width(room: CGFloat, equalShare: CGFloat?) -> CGFloat {
-        let split = picker != nil
-        let dividerWidth: CGFloat = 1
-        let halfRoom = ((room - dividerWidth) / 2).rounded(.down)
-        // Keep both close buttons reachable at the minimum window width.
+        let split = sides > 1
+        let dividers = CGFloat(sides - 1)
+        /// One pane's part of a width shared by the whole tab.
+        func part(of width: CGFloat) -> CGFloat { ((width - dividers) / CGFloat(sides)).rounded(.down) }
+        // Keep both close buttons of a two-way split reachable at the minimum window width.
+        // Tabs with more panes scroll.
         let minimumSide: CGFloat = 104
         if let equalShare {
             if split {
-                let halfShare = ((equalShare - dividerWidth) / 2).rounded(.down)
-                return max(minimumSide, halfShare)
+                return max(minimumSide, part(of: equalShare))
             }
             return max(150, equalShare)
         }
@@ -94,7 +98,7 @@ struct TabItem {
         let spaceForControls: CGFloat = 68
         let preferredWidth = (titleWidth + spaceForControls).rounded()
         if split {
-            let limit = min(220, halfRoom)
+            let limit = min(220, part(of: room))
             let readable = max(124, preferredWidth)
             let fitted = min(limit, readable)
             return max(minimumSide, fitted)

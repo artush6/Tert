@@ -4,27 +4,33 @@ Tert reads files and never writes to them. Everything it keeps is in its own `Us
 
 ## Opening a file
 
-1. A file arrives from one of: the open panel (`Reader.choose`, ⌘O / ⇧⌘O), a drop on the window (`Design/DropSurface.swift`), Finder or the Dock (`App.application(_:open:)`), a recent file on the welcome screen, or the session restore at launch.
-2. `Reader.open(_:beside:replace:)` (`Reader/Reader+Files.swift`) bumps `busy` (spinner on) and moves to `Importer.queue`.
+1. A file arrives from one of: the open panel (`Reader.choose`, ⌘O / ⇧⌘O), a drop anywhere on the window (`Drop/DropOverlay.swift`), Finder or the Dock (`App.application(_:open:)`), a recent file on the welcome screen, or the session restore at launch.
+2. `Reader.open(_:placement:)` (`Reader/Reader+Files.swift`) receives the files and a `FilePlacement`. It bumps `busy` (spinner on) and moves to `Importer.queue`.
 3. On that queue, if any tab already holds the same URL its `Book` is reused; otherwise `Importer.load(_:)` builds one (`Import/Importer.swift`):
    - PDF → `PDFDocument(url:)`.
    - Image → each frame drawn into a PDF page via ImageIO (long edge capped at 4096 px).
    - TXT / Markdown / RTF / DOC / DOCX / ODT → attributed string → paginated into a PDF with CoreText (24 MiB file limit).
    - LaTeX → `Import/LaTeX.swift` reads up to 24 MiB of source and runs local pdfLaTeX in a private temporary directory. The compiler can read common TeX inputs and figures under the main file’s folder. Tert loads the PDF into memory and removes the temporary directory after success or failure. If typesetting is unavailable, Tert paginates the source.
    - EPUB → spine order, XHTML to text (`Import/EPUB.swift`), then paginated (128 MiB archive limit).
-4. Back on the main thread: a locked PDF asks for its password (`unlock`). Then the book becomes a new tab, the other side of the current tab (`beside`), or replaces one side (`replace`).
+4. Back on the main thread: a locked PDF asks for its password (`unlock`). Then the placement decides: a new tab (optionally at a given position in the strip), a new pane beside another one, or in place of a pane's document.
 5. The URL is added to macOS's recent documents (`NSDocumentController.noteNewRecentDocumentURL`), except the bundled sample.
-6. Several files open one after another in the group that requested them, even if the user switches away while reading files.
+6. When several files arrive together, only the first uses the placement; the rest become tabs. They open one after another in the group that requested them, even if the user switches away while reading files.
 
 The reader keeps converted documents in memory until the last view closes. Sessions and recents keep the original file path. Restoring a LaTeX tab rebuilds its preview unless the book is already open.
 
+## Dragging files or panes
+
+1. macOS calls `DropOverlay` when a drag enters the window. It reads the file URLs and keeps those `Importer.canOpen` accepts, or recognizes a pane dragged by its handle (pasteboard type `local.tert.pane`, holding only the pane's number).
+2. On each movement `Reader.dropTarget(at:payload:)` works out what a drop would do there: over the tab strip a new tab between the nearest two, near a pane's side a split, in its middle a replacement, on the welcome screen a new tab.
+3. Releasing files calls `open(_:placement:)`. Releasing a pane moves it, swaps it with the one below the pointer, or gives it its own tab. Files are read, never moved or changed.
+
 ## Switching tabs
 
-`select(_:)` calls `save()`, which writes each visible pane's layout, page, point and zoom back into the old tab's `Position`s, then `render()`, which loads the new tab's positions into the two reusable panes. Nothing is written to disk.
+`select(_:)` calls `save()`, which writes each visible pane's layout, page, point and zoom back into the old tab's `Position`s, then `render()`, which loads the new tab's positions into the reusable panes. The saved point is the one just below the header (`ReaderPDF.spot`). Nothing is written to disk.
 
 ## Switching groups
 
-`Reader+Groups.swift` saves both visible positions, selects the destination group and renders its selected tab using the same two panes. A group's first visit after launch calls `loadGroup` in `Reader+Session.swift`. Pending records survive a quit before loading completes. Moving a tab transfers the whole split. Ungrouping appends those tabs to the ordinary group.
+`Reader+Groups.swift` saves the visible positions, selects the destination group and renders its selected tab using the same panes. A group's first visit after launch calls `loadGroup` in `Reader+Session.swift`. Pending records survive a quit before loading completes. Moving a tab transfers the whole split. Ungrouping appends those tabs to the ordinary group.
 
 ## Changing a setting
 
@@ -34,7 +40,7 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 
 - At quit, `App.applicationWillTerminate` calls `Reader.saveSession()`, which stores the open tabs under `session` (whether or not restore is on, so turning it on later still has something to restore).
 - At launch, Tert reads the names first. With automatic reopening enabled it loads just the selected group on `Importer.queue`. Without it, Welcome opens and named groups can still be selected. A legacy session becomes the ordinary group.
-- Each group restores the selected tab, page, manual zoom or fit, layout, split shape and active side. Exact scroll points stay in memory only. Missing and locked documents are skipped. The remaining side of a split keeps its own data. Finder opens run after loading the initial group.
+- Each group restores the selected tab, page, manual zoom or fit, layout, split shape and active side. Exact scroll points stay in memory only. Missing and locked documents are skipped. Their panes close and the remaining ones keep their own data. Finder opens run after loading the initial group.
 
 ## What is stored
 
@@ -52,7 +58,7 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 | `pinnedFiles` | [String] | `Welcome.swift` | File paths pinned to the top of the welcome screen |
 | `listView` | Bool | `Welcome.swift` | Welcome screen shows a list instead of a grid |
 | `sortByName` | Bool | `Welcome.swift` | Welcome screen sorts by name instead of recency |
-| `session` | Dictionary | `Reader+Session.swift` | Ordinary `tabs` and `selected`, named `groups` with their own name, tabs and selection, optional `currentGroup` name. Each tab stores `paths`, `pages`, `styles`, `zooms` per side plus `active`, `sideBySide`, `fraction`. Missing or zero zoom means fit page. |
+| `session` | Dictionary | `Reader+Session.swift` | Ordinary `tabs` and `selected`, named `groups` with their own name, tabs and selection, optional `currentGroup` name. Each tab stores `paths`, `pages`, `styles`, `zooms` per pane (up to six) plus `active` and `arrangement`, a nested dictionary with the split shape. `sideBySide` and `fraction` describe the outermost split. They are all that older versions wrote, are still read when `arrangement` is missing or doesn't match, and are still written so an older version can open the session. Missing or zero zoom means fit page. |
 | `NSWindow Frame Leaf.Reader` | String | AppKit | Window size and position (`setFrameAutosaveName`) |
 
 `ReadingLayout`, `TabBarStyle` and `AppearanceChoice` raw values are stored. `ReadingLayout`'s raw values are also its menu titles, so rewording a layout's title resets people's stored choice and drops it from restored sessions (see DECISIONS #6).

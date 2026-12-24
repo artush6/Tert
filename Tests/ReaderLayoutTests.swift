@@ -104,7 +104,7 @@ final class ReaderLayoutTests: XCTestCase {
         let controls = [reader.prev, reader.number, reader.next, reader.minus, reader.scale, reader.plus,
                         reader.groupButton, reader.divide, reader.mode, reader.focus]
         for sideBySide in [true, false] {
-            reader.orient(sideBySide)
+            reader.arrange(sideBySide ? .columns(2) : .rows(2))
             resize(window, width: sideBySide ? 1000 : 850)
             for index in [0, 1] {
                 click(reader.panes[index])

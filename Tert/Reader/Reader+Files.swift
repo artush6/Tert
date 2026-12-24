@@ -2,15 +2,19 @@ import AppKit
 import PDFKit
 
 extension Reader {
-    func choose(beside: Bool = false, replace: Int? = nil) {
+    func choose(placement: FilePlacement = .newTab()) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = Importer.types
-        panel.allowsMultipleSelection = !beside && replace == nil
         panel.canChooseDirectories = false
-        panel.prompt = beside ? "Open in Split" : "Open"
+        panel.prompt = "Open"
+        switch placement {
+        case .newTab: panel.allowsMultipleSelection = true
+        case .split: panel.prompt = "Open in Split"
+        case .replace: break
+        }
         guard let window = root.window else { return }
         panel.beginSheetModal(for: window) { response in
-            if response == .OK { self.open(panel.urls, beside: beside, replace: replace) }
+            if response == .OK { self.open(panel.urls, placement: placement) }
         }
     }
 
@@ -18,13 +22,17 @@ extension Reader {
         if let url = Bundle.main.url(forResource: "First Pages", withExtension: "pdf") { open([url]) }
     }
 
-    func open(_ urls: [URL], beside: Bool = false, replace: Int? = nil) {
-        open(urls, in: currentGroup, beside: beside, replace: replace)
+    /// The placement applies to the first file. The others open as tabs after it.
+    func open(_ urls: [URL], placement: FilePlacement = .newTab()) {
+        open(urls, in: currentGroup, placement: placement)
     }
 
-    private func open(_ urls: [URL], in destination: TabGroup, beside: Bool = false, replace: Int? = nil) {
+    private func open(_ urls: [URL], in destination: TabGroup, placement: FilePlacement) {
         guard let url = urls.first else { return }
         let target = tab
+        // Files dropped between two tabs stay together, in order.
+        var following = FilePlacement.newTab()
+        if case .newTab(let index?) = placement { following = .newTab(at: index + 1) }
         let existing = groups.flatMap(\.tabs).flatMap(\.views).map(\.book).first { $0.url == url }
         busy += 1
         spinner.startAnimation(nil)
@@ -42,17 +50,8 @@ extension Reader {
                             let opened = Tab(book)
                             group.tabs.append(opened)
                             group.selected = opened
-                        } else if beside, target != nil, target === self.tab {
-                            self.showBeside(Position(book: book))
-                        } else if let i = replace, let target, target === self.tab, target.views.indices.contains(i) {
-                            self.save()
-                            target.views[i] = Position(book: book)
-                            target.active = i
-                            self.render()
                         } else {
-                            let t = Tab(book)
-                            self.tabs.append(t)
-                            self.select(t)
+                            self.show(book, placement: placement, in: target)
                         }
                         if !url.path.hasPrefix(Bundle.main.bundlePath) {
                             NSDocumentController.shared.noteNewRecentDocumentURL(url)
@@ -64,10 +63,33 @@ extension Reader {
                     alert.informativeText = error.localizedDescription
                     alert.runModal()
                 }
-                if urls.count > 1 { self.open(Array(urls.dropFirst()), in: destination) }
+                if urls.count > 1 { self.open(Array(urls.dropFirst()), in: destination, placement: following) }
             }
         }
     }
+
+    /// `target` is the tab that was open when the file was chosen. If the user has moved to
+    /// another tab since, leave that one alone and open the file in a tab of its own.
+    private func show(_ book: Book, placement: FilePlacement, in target: Tab?) {
+        if let target, target === tab {
+            switch placement {
+            case .split(let edge, let side) where target.canSplit:
+                addPane(Position(book: book), at: edge, of: side)
+                return
+            case .replace(let side) where target.views.indices.contains(side):
+                show(Position(book: book), in: side)
+                return
+            case .split, .replace, .newTab:
+                break
+            }
+        }
+        let opened = Tab(book)
+        var index = tabs.count
+        if case .newTab(let position?) = placement { index = min(max(0, position), tabs.count) }
+        tabs.insert(opened, at: index)
+        select(opened)
+    }
+
     private func unlock(_ book: Book) -> Bool {
         let alert = NSAlert()
         alert.messageText = book.name

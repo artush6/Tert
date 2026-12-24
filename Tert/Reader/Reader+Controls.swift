@@ -43,13 +43,16 @@ extension Reader {
             let m = NSMenu()
             m.option("Recent Files", symbol: "square.grid.2x2") { [weak self] in self?.select(nil) }
             m.option("Open…", symbol: "folder") { [weak self] in self?.choose() }
-            m.option("Open in Split…", symbol: "rectangle.split.2x1") { [weak self] in self?.choose(beside: true) }
+            m.option("Open in Split…", symbol: "rectangle.split.2x1") { [weak self] in self?.choose(placement: .split(.right)) }
             return m
         }
         add.invoke = { [weak self] in self?.choose() }
         findButton.invoke = { [weak self] in self?.toggleFind() }
         mode.invoke = { [weak self] in self?.modeMenu() }
-        divide.invoke = { [weak self] in self?.toggleSplit() }
+        divide.invoke = { [weak self] in
+            guard let self else { return }
+            self.splitMenu().show(self.divide)
+        }
         divide.context = { [weak self] in self?.splitMenu() ?? NSMenu() }
         focus.invoke = { [weak self] in self?.toggleFocus() }
     }
@@ -99,29 +102,5 @@ extension Reader {
     override func viewDidLayout() {
         super.viewDidLayout()
         place()
-    }
-
-    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat,
-                   ofSubviewAt dividerIndex: Int) -> CGFloat { splitView.isVertical ? 185 : 135 }
-    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat,
-                   ofSubviewAt dividerIndex: Int) -> CGFloat {
-        (splitView.isVertical ? splitView.bounds.width - 185 : splitView.bounds.height - 135)
-    }
-    func splitViewDidResizeSubviews(_ notification: Notification) { applyInsets() }
-
-    func updateSplitButton() {
-        let isSplit = tab?.views.count == 2
-        divide.selected = isSplit
-        let symbol: String
-        if !isSplit {
-            symbol = "rectangle.split.2x1"
-        } else if tab?.sideBySide == true {
-            symbol = "rectangle.split.2x1.fill"
-        } else {
-            symbol = "rectangle.split.1x2.fill"
-        }
-        guard splitSymbol != symbol else { return }
-        splitSymbol = symbol
-        divide.setIcon(symbol, fallback: "rectangle.split.2x1")
     }
 }

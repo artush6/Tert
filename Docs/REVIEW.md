@@ -25,7 +25,7 @@ XCTAssertEqual(calculator.fitPage(header: 72, gap: 12), 0.78, accuracy: 0.0001)
 
 ## Make a split command readable
 
-Imagine the left pane shows page 3 and the right pane shows page 12. The reader chooses **Keep Active Side** while the right pane is active. The result should be one pane showing page 12.
+Imagine the left pane shows page 3 and the right pane shows page 12. The reader chooses **Keep Only Active Pane** while the right pane is active. The result should be one pane showing page 12.
 
 This shorthand hides two assumptions. It assumes there is an open tab and that the requested side exists.
 
@@ -33,22 +33,26 @@ This shorthand hides two assumptions. It assumes there is an open tab and that t
 tab!.views = [tab!.views[i]]
 ```
 
-Read [Reader+Tabs.swift](../Tert/Tabs/Reader+Tabs.swift) to see how Tert handles this command.
+Read [Reader+Splits.swift](../Tert/Splits/Reader+Splits.swift) to see how Tert handles this command.
 
 ```swift
-func merge(keeping index: Int) {
-    guard let tab, tab.views.count == 2, tab.views.indices.contains(index) else { return }
-    save()
-    tab.views = [tab.views[index]]
-    tab.active = 0
-    render()
+func keepPane(_ side: Int) {
+    guard let tab, tab.isSplit, tab.views.indices.contains(side) else { return }
+    change { tab in
+        tab.views = [tab.views[side]]
+        tab.arrangement = .pane
+        tab.active = 0
+    }
 }
 ```
 
-- `guard let tab` means “continue only if there is a tab.” The remaining checks require a split and a valid side. If any check fails, the command leaves the reader alone.
-- `save()` copies the latest reading positions from the two on-screen panes **before** either position is removed. Otherwise the saved right side could still say page 10.
+`change` is the helper every split command uses. It calls `save()`, runs the edit, then calls `render()`.
+
+- `guard let tab` means “continue only if there is a tab.” The remaining checks require a split and a valid pane. If any check fails, the command leaves the reader alone.
+- `save()` copies the latest reading positions from the on-screen panes **before** any position is removed. Otherwise the saved right side could still say page 10.
+- `tab.arrangement = .pane` says the tab is no longer divided. The number of panes in the arrangement must always match `views`.
 - `tab.active = 0` selects the first and only remaining slot. Zero is the slot index. The document is still on page 12.
-- `render()` displays that saved position. `showBeside(nil)` opens a second view of the current document. It cannot recover a discarded side.
+- `render()` displays that saved position. `addPane()` opens a second view of the current document. It cannot recover a discarded pane.
 
 A good regression check verifies both the number of panes and the page that survived. Checking only `views.count == 1` would also pass if Tert kept the wrong side.
 
@@ -97,6 +101,8 @@ open -n DerivedData/QA/Build/Products/Debug/Tert.app
 | Change | Check in the sample document |
 |---|---|
 | Floating tools | Split right and below. Select each pane by clicking its page. Try the page field, previous, next, zoom and fit. Only that pane should change. |
+| Splits | Build three and four panes from the split button, the pane buttons and the Window menu. Move a pane by its handle, swap two, drag and double-click a divider, close panes in the middle. The pages you were on should stay put. Quit and relaunch. |
+| Drag and drop | From Finder, drop on the welcome screen, the tab strip, a page's middle and each of its sides, then in focus and full screen. Drop several files at once and an unsupported file. The preview should follow smoothly and disappear if you drag away or press Escape. |
 | Header | Resize down to the minimum width and back in both tab styles. Check icon spacing, split titles, close buttons and overflow. Try focus and full screen. Move between displays of different scales when available. |
 | Groups | Group existing tabs, start empty, switch from Welcome, rename, move a tab and ungroup. Quit with a named group selected. Relaunch twice without opening every group. Check the original tabs and both split positions. |
 | Saved state | Read a session from the previous version, try a missing document and disable automatic reopening. Use a disposable preferences suite in tests. |

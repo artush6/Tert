@@ -53,9 +53,9 @@ final class TertTests: XCTestCase {
         r.toggleFocus()
         XCTAssertTrue(r.sidebar.isHidden)
         r.toggleFocus()
-        r.orient(false)
-        XCTAssertFalse(r.split.isVertical)
-        r.merge(keeping: 0)
+        r.arrange(.rows(2))
+        XCTAssertEqual(r.split.arrangement, .rows(2))
+        r.keepPane(0)
         XCTAssertEqual(t.views.count,1)
         for layout in ReadingLayout.allCases {
             r.layout(layout)
@@ -76,7 +76,7 @@ final class TertTests: XCTestCase {
         let second = try Importer.load(epub)
         r.tabs = [first]
         r.select(first)
-        r.showBeside(Position(book:second))
+        r.addPane(Position(book:second))
         XCTAssertTrue(r.panes[1].view.document === second.pdf)
         XCTAssertFalse(r.panes[0].view.document === second.pdf)
         r.select(nil)
@@ -86,7 +86,7 @@ final class TertTests: XCTestCase {
         XCTAssertTrue(r.tab === first)
         XCTAssertFalse(r.split.isHidden)
         r.activate(0)
-        r.merge(keeping:0)
+        r.keepPane(0)
         XCTAssertTrue(r.pdf.document === first.views[0].book.pdf)
     }
 

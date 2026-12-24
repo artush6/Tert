@@ -1,6 +1,6 @@
 # Tert
 
-Tert (Armenian *թերթ*, "sheet, leaf of paper") is a minimalist document reader for macOS. Open a PDF twice, keep a reference page in one pane, and scroll through the rest in the other. Each pane has its own layout, zoom and scroll position.
+Tert (Armenian *թերթ*, "sheet, leaf of paper") is a minimalist document reader for macOS. Open a PDF twice, keep a reference page in one pane, and scroll through the rest in the other. Add more panes when two aren't enough, up to six. Each pane has its own layout, zoom and scroll position.
 
 ![Tert in its white theme, showing two pages of the same PDF side by side, with a thumbnail sidebar](Docs/reading.png)
 
@@ -27,7 +27,8 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Welcome screen / return to open tabs | ⌘N / Esc |
 | Open files in tabs | ⌘O |
 | Open another file in a split | ⇧⌘O |
-| Split the current document or keep the active side | ⌘D |
+| Split the current document or keep the active pane | ⌘D |
+| Switch to the next pane | Control ` |
 | Toggle thumbnails | ⌥⌘1 |
 | Settings | ⌘, |
 | Find / next / previous | ⌘F / ⌘G / ⇧⌘G |
@@ -37,15 +38,37 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Focus / full screen | ⇧⌘F / Control ⌘F |
 | Close tab | ⌘W |
 
-Click a pane or its title to target it. The underline marks the active side. The floating page and zoom controls act on that side wherever you click on the bar. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace either document. Right-click the split button to stack panes or swap them. Drag the divider to adjust their sizes.
+Click a pane or its title to target it. The underline marks the active one, and with three or more panes it also has an outline. The floating page and zoom controls act on that pane. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace a pane's document.
 
 Right-click a tab title to duplicate, move, close other tabs or compare it with the current document. Scroll the tab strip or use the overflow menu when the bar fills up.
 
 In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The header sits on the same line as the window buttons, and pages scroll underneath it. The header groups and the floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. Animations follow the system's Reduce Motion setting. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
 
+## Splits
+
+A tab can show up to six panes in any mix of rows and columns.
+
+- **Split button** (top right): split right or below, open a file in a split, pick a ready-made layout such as three columns or a grid of four, make the sizes equal, or close panes. Its icon shows the current layout.
+- **Pane buttons**: in a split, move the pointer over a pane to split it further or close it. Drag the first button to move the pane somewhere else, or onto another pane to swap them. Click it for more, such as moving the pane to its own tab.
+- **Dividers**: drag to resize, double-click for equal sizes.
+- **Window menu**: Split Right and Split Below add a pane next to the active one.
+
+## Drag and drop
+
+Drop files anywhere in the window. A preview shows where they will go before you let go.
+
+| Drop on | Result |
+| --- | --- |
+| The tab bar | A new tab at that spot |
+| The left, right, top or bottom of a pane | A new pane on that side |
+| The middle of a pane | Replaces that pane's document |
+| The welcome screen | New tabs |
+
+In focus mode and full screen, move to the top while dragging to reveal the tab bar. When you drop several files on a pane's side, the first one splits it and the rest open as tabs. Dropped on the middle, they all open as tabs. Once a tab has six panes, files can only replace a document or open as tabs.
+
 ## Tab groups
 
-Click the chevron next to the sidebar icon or open **Tab Groups** on the welcome screen. Start an empty group or move all current tabs into a new one. Pick a group to return to its last selected tab. Right-click a title and choose **Move to Tab Group** to move just that tab, including both sides of a split.
+Click the chevron next to the sidebar icon or open **Tab Groups** on the welcome screen. Start an empty group or move all current tabs into a new one. Pick a group to return to its last selected tab. Right-click a title and choose **Move to Tab Group** to move just that tab, including every pane of a split.
 
 The checkmark shows the current group. The first menu item holds ordinary tabs. **Rename Tab Group** changes the name. **Ungroup Tabs** returns the group's tabs to the ordinary list and removes the group. Files stay untouched.
 
@@ -70,7 +93,7 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 - PNG, JPEG, HEIC, HEIF, WebP, GIF, BMP and TIFF use ImageIO. TIFF supports multiple pages. Animations display the first frame. Image previews have a 4096-pixel long-edge limit.
 - To bound conversion work, regular text imports are limited to 24 MiB. EPUB files have a 128 MiB archive limit, 8 MiB per extracted entry and a 24 MB total chapter limit.
 
-The interface and text generated from plain text, Markdown and EPUB use the macOS system font. PDFs retain their own fonts. The reader never overwrites source files. Imports are local. Tabs use two reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
+The interface and text generated from plain text, Markdown and EPUB use the macOS system font. PDFs retain their own fonts. The reader never overwrites source files. Imports are local. Tabs share a few reusable PDF views, with page positions saved in memory for inactive tabs. Separate files still consume memory. The thumbnail cache has a 16 MiB cost limit. Cache eviction is managed by macOS.
 
 ### LaTeX previews
 
@@ -80,7 +103,7 @@ Previews update when Tert loads the file. After editing a project, close all vie
 
 ## Development
 
-The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding, moving or removing source files. Sources are organized by feature under `Tert/` (`Reader/`, `Tabs/`, `Welcome/`, `Settings/`, `Import/`, `Design/` and so on). [AGENTS.md](AGENTS.md) has the rules for changing the code, and `Docs/` explains the architecture, where everything lives, what is stored and why things were decided.
+The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding, moving or removing source files. Sources are organized by feature under `Tert/` (`Reader/`, `Tabs/`, `Splits/`, `Drop/`, `Welcome/`, `Settings/`, `Import/`, `Design/` and so on). [AGENTS.md](AGENTS.md) has the rules for changing the code, and `Docs/` explains the architecture, where everything lives, what is stored and why things were decided. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 The icon and sample are checked in. The icon is an Icon Composer bundle (`Tert/Resources/TertIcon.icon`) with a white main version and a dark version for the macOS dark icon style. To regenerate its two images, concatenate `Tert/Brand/Emblem.swift` and `Tools/Icon.swift` into one Swift script and run it from the project root. Run `python3 Tools/guide.py` with ReportLab installed to regenerate the sample.
 

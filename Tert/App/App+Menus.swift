@@ -20,7 +20,7 @@ extension App {
         let r = reader
         file.option("Open…","o") { r.choose() }
         file.option("Open in New Tab…","t") { r.choose() }
-        file.option("Open in Split…","o",[.shift,.command]) { r.choose(beside: true) }
+        file.option("Open in Split…","o",[.shift,.command]) { r.choose(placement: .split(.right)) }
         file.option("Welcome to Tert","n") { r.select(nil) }
         file.option("Clear Recent Documents") {
             NSDocumentController.shared.clearRecentDocuments(nil)
@@ -60,9 +60,9 @@ extension App {
         go.option("Last Page") { r.pdf.goToLastPage(nil) }
         let win = menu("Window")
         win.option("Split or Keep Active Pane","d") { r.toggleSplit() }
-        win.option("Split Right") { r.orient(true) }
-        win.option("Split Below") { r.orient(false) }
-        win.option("Switch Pane","`",[.control]) { r.activate(1-(r.tab?.active ?? 0)) }
+        win.option("Split Right") { r.addPane(at: .right) }
+        win.option("Split Below") { r.addPane(at: .bottom) }
+        win.option("Switch Pane","`",[.control]) { r.activateNextPane() }
         win.addItem(.separator())
         win.option("Next Tab","\t",.control) { r.cycle(1) }
         win.option("Previous Tab","\t",[.control,.shift]) { r.cycle(-1) }

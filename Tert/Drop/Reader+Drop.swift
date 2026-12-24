@@ -1,0 +1,136 @@
+import AppKit
+
+/// Connects the drop overlay to the reader: which target is under the pointer, what a drop
+/// does, the marker between tabs, and revealing the hidden header in focus mode and full screen.
+extension Reader {
+    func setUpDrop() {
+        dropMarker.fill = .ink
+        dropMarker.radius = 1
+        dropMarker.isHidden = true
+        tabLine.addSubview(dropMarker)
+        drop.target = { [weak self] point, payload in
+            // Mouse-moved events stop during a drag, so reveal the hidden header from here.
+            self?.hover(point)
+            return self?.dropTarget(at: point, payload: payload)
+        }
+        drop.targeted = { [weak self] target in self?.showDropMarker(for: target) }
+        drop.dropped = { [weak self] payload, placement in
+            switch payload {
+            case .files(let urls): self?.open(urls, placement: placement)
+            case .pane(let side): self?.placePane(side, placement)
+            }
+        }
+    }
+
+    /// A pane dropped on another's edge moves there, in its middle swaps, and on the tabs
+    /// becomes a tab of its own.
+    private func placePane(_ side: Int, _ placement: FilePlacement) {
+        switch placement {
+        case .split(let edge, let target): if let target { movePane(side, to: edge, of: target) }
+        case .replace(let other): swapPanes(side, other)
+        case .newTab(let index): detachPane(side, at: index)
+        }
+    }
+
+    func dropTarget(at point: NSPoint, payload: DropPayload) -> DropTarget? {
+        guard let tab else {
+            return payload.fileCount > 0 ? welcomeTarget(fileCount: payload.fileCount) : nil
+        }
+        if !hiddenBars, !tabGroup.isHidden, point.y < header.frame.maxY {
+            return tabStripTarget(at: point)
+        }
+
+        let headerBottom = immersive ? 0 : header.frame.maxY
+        let pages = split.frame
+        let area = NSRect(x: pages.minX, y: headerBottom, width: pages.width, height: pages.maxY - headerBottom)
+        let frames = visiblePanes.map { $0.convert($0.bounds, to: root) }
+        // Moving a pane doesn't add one, so it works in a full tab too.
+        var movedPane: Int?
+        if case .pane(let side) = payload { movedPane = side }
+        let map = DropMap(area: area, panes: frames, allowsSplitting: tab.canSplit || movedPane != nil,
+                          opensTabs: payload.fileCount > 1)
+
+        guard let result = map.target(at: point) else {
+            // Files dropped on the sidebar still open. A pane has nothing to do there.
+            guard movedPane == nil else { return nil }
+            return target(.newTab(), frame: area, in: tab, payload: payload)
+        }
+        if let movedPane {
+            switch result.placement {
+            case .split(_, let side) where side == movedPane: return nil
+            case .replace(let side) where side == movedPane: return nil
+            default: break
+            }
+        }
+        return target(result.placement, frame: result.frame, in: tab, payload: payload)
+    }
+
+    private func target(_ placement: FilePlacement, frame: NSRect, in tab: Tab, payload: DropPayload) -> DropTarget {
+        DropTarget(placement: placement, frame: frame.inset(8, 8), radius: 16,
+                   hint: hint(for: placement, in: tab, payload: payload))
+    }
+
+    private func welcomeTarget(fileCount: Int) -> DropTarget {
+        // The empty welcome screen already has a drop area with its own text.
+        if !welcome.empty.isHidden {
+            let zone = welcome.empty.convert(welcome.empty.bounds, to: root)
+            return DropTarget(placement: .newTab(), frame: zone.inset(-6, -6), radius: 28, hint: nil)
+        }
+        let title = fileCount == 1 ? "Open" : "Open \(fileCount) Files"
+        return DropTarget(placement: .newTab(), frame: root.bounds.inset(10, 10), radius: 16,
+                          hint: .init(title: title, symbol: "arrow.down.doc"))
+    }
+
+    private func tabStripTarget(at point: NSPoint) -> DropTarget {
+        let index = DropMap.tabIndex(at: tabLine.convert(point, from: root).x, tabs: tabFrames)
+        let strip = tabGroup.convert(tabGroup.bounds, to: root)
+        return DropTarget(placement: .newTab(at: index), frame: strip, radius: strip.height / 2, hint: nil)
+    }
+
+    private func hint(for placement: FilePlacement, in tab: Tab, payload: DropPayload) -> DropTarget.Hint {
+        var isPane = false
+        if case .pane = payload { isPane = true }
+        switch placement {
+        case .newTab:
+            let count = payload.fileCount
+            let title = count == 1 ? "Open in New Tab" : "Open \(count) Files in Tabs"
+            return .init(title: title, symbol: "plus.square.on.square")
+        case .split(let edge, _):
+            let verb = isPane ? "Move" : "Split"
+            switch edge {
+            case .left: return .init(title: "\(verb) Left", symbol: "rectangle.lefthalf.filled")
+            case .right: return .init(title: "\(verb) Right", symbol: "rectangle.righthalf.filled")
+            case .top: return .init(title: "\(verb) Above", symbol: "rectangle.tophalf.filled")
+            case .bottom: return .init(title: "\(verb) Below", symbol: "rectangle.bottomhalf.filled")
+            }
+        case .replace(let side):
+            let name = tab.views[side].book.name
+            return isPane ? .init(title: "Swap with “\(name)”", symbol: "arrow.left.arrow.right")
+                : .init(title: "Replace “\(name)”", symbol: "arrow.triangle.2.circlepath")
+        }
+    }
+
+    /// Glides the marker to the gap where the new tab would go.
+    private func showDropMarker(for target: DropTarget?) {
+        let frames = tabFrames
+        guard let target, target.hint == nil, case .newTab(let position?) = target.placement, !frames.isEmpty else {
+            dropMarker.isHidden = true
+            // Let the header hide again once the drag has left it.
+            if target == nil { hover(NSPoint(x: root.bounds.midX, y: root.bounds.midY)) }
+            return
+        }
+        let width: CGFloat = 2
+        let left: CGFloat
+        if position == 0 {
+            left = frames[0].minX
+        } else if position >= frames.count {
+            left = frames[frames.count - 1].maxX - width
+        } else {
+            left = (frames[position - 1].maxX + frames[position].minX - width) / 2
+        }
+        let frame = NSRect(x: left.rounded(), y: 5, width: width, height: 18)
+        slide(dropMarker, to: frame, animated: true)
+        // Bring the neighboring tabs into view when the strip overflows.
+        tabsView.reveal(frame.insetBy(dx: -40, dy: 0))
+    }
+}

@@ -8,8 +8,8 @@ Tert is one AppKit app target (`Tert`) plus one XCTest target (`TertTests`), gen
 App (AppDelegate.swift)            creates the window, menus, applies appearance, restores the session
  └─ Reader (Reader/Reader.swift)   the window's content view controller; owns everything below
      ├─ Welcome                    recent files, pins, drop zone (shown when no tab is open, or with ⌘N)
-     ├─ split: NSSplitView         holds the two Panes
-     │   └─ Pane × 2               each wraps a ReaderPDF (a PDFView subclass) and a ZoomBadge
+     ├─ split: SplitView           lays out the current tab's Panes and the SplitDividers between them
+     │   └─ Pane × 1 to 6          each wraps a ReaderPDF (a PDFView subclass), a ZoomBadge and PaneControls
      ├─ Previews                   the floating thumbnail sidebar for the active pane
      ├─ HeaderBar                  transparent strip at the top; holds three Glass groups:
      │   ├─ navGroup               Thumbnails, Tab Groups, Recent Files
@@ -17,7 +17,8 @@ App (AppDelegate.swift)            creates the window, menus, applies appearance
      │   └─ viewGroup              Find, Layout, Split, Focus
      ├─ EdgeFade                   a soft gradient under the header so pages fade out behind it
      ├─ searchBar (Glass)          the find capsule
-     └─ tools (Glass)              page and zoom controls at the bottom
+     ├─ tools (Glass)              page and zoom controls at the bottom
+     └─ drop: DropOverlay          on top of everything; receives drags, lets every click through
 SettingsWindowController           a separate window, opened from Tert → Settings… (⌘,)
 ```
 
@@ -32,16 +33,23 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 | `Reader/ZoomCalculator.swift` | Calculate the scale for a single page or spread in points |
 | `Reader/Reader+Layout.swift` | `place()` computes every frame by hand; `placeHeader()`; `applyInsets()`; `animateLayout()` |
 | `Reader/Reader+Chrome.swift` | Thumbnails toggle, focus mode, hover-to-reveal in focus/full screen, find, zoom |
-| `Reader/Reader+Files.swift` | Open panel, sample, `open(_:)` (loads off the main thread), password prompt |
+| `Reader/Reader+Files.swift` | Open panel, sample, `open(_:placement:)` (loads off the main thread), password prompt |
 | `Reader/Reader+Session.swift` | Save groups at quit and load their documents on first selection |
 | `Reader/Reader+Preferences.swift` | Apply Settings changes to what's on screen |
-| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs; split, swap, stack; tab and layout menus |
+| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs; tab and layout menus |
+| `Splits/Reader+Splits.swift` | Add, close, move, swap and detach panes |
+| `Splits/Reader+SplitMenus.swift` | The split button's menu and each pane's menu |
+| `Drop/Reader+Drop.swift` | Decide what a drop would do at the pointer and carry it out |
 | `Tabs/Reader+Groups.swift` | Switch groups and manage the two group menus |
 | `Tabs/Reader+TabStrip.swift` | Place and reveal the current group's tab controls |
 
 **Groups.** The reader owns an ordinary group and an ordered array of named groups. Each `TabGroup` holds its tabs and remembers its selection. `Reader.tabs` accesses the current group. `GroupSession` handles saved paths and reading state on the import queue. The reader installs the results on the main thread.
 
-**Tabs and panes.** A `Tab` (`Tabs/Tab.swift`) is data only: one or two `Position`s (document, layout, page, point, zoom), which side is active, whether the split is side by side or stacked, and the divider fraction. The reader keeps exactly two `Pane` views and reuses them: selecting a tab saves the current panes' positions back into the old tab (`save()`), then loads the new tab's positions into the panes (`render()`). So memory per tab is the `PDFDocument`, not a view hierarchy.
+**Tabs and panes.** A `Tab` (`Tabs/Tab.swift`) is data only: one to six `Position`s (document, layout, page, point, zoom), which one is active, and a `SplitArrangement`. The reader creates `Pane` views as they are first needed, up to six, and reuses them for every tab: selecting a tab saves the current panes' positions back into the old tab (`save()`), then loads the new tab's positions into the panes (`render()`). So memory per tab is the `PDFDocument`, not a view hierarchy.
+
+**Splits.** A `SplitArrangement` is either one pane or two parts, side by side or stacked, with the first part's share of the space. Each part can be divided again, so any mix of rows and columns is possible. Panes are numbered by walking the arrangement from the first part to the second, and pane *n* shows `tab.views[n]`. `SplitView` turns the arrangement into frames; dragging a divider produces a new arrangement, which is stored in the tab. All changes to a tab's panes go through `Reader+Splits.swift`.
+
+**Drag and drop.** `DropOverlay` covers the window and is the only view that handles drags. PDFKit's own views also register for file drags, so a drop on a page would otherwise go to them and get lost. The overlay's `hitTest` returns nil, so clicks and scrolling pass through. As the pointer moves, `Reader+Drop.swift` asks `DropMap` for the landing place; the overlay animates the highlight to it. Releasing carries out the last place shown.
 
 **Documents.** `Book` (`Import/Importer.swift`) pairs a file URL with a `PDFDocument`. `Importer.load(_:)` turns any supported file into a PDF: PDFs directly, images via ImageIO, text/Markdown/RTF/DOC/DOCX/ODT via an attributed string paginated with CoreText, and EPUB via `Import/EPUB.swift`. `Import/LaTeX.swift` tries two sandboxed pdfLaTeX passes on the import queue and falls back to CoreText for source previews. Opening the same file twice reuses the existing `Book`.
 
@@ -49,7 +57,7 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 
 - Frames are set by hand in `Reader+Layout.swift` (no Auto Layout), in flipped coordinates (`Design/Surface.swift` is flipped). That keeps animations simple: `animateLayout()` re-runs `place()` inside `Motion.run`, and `set(_:_:alpha:)` routes frames through `animator()` while animating.
 - **Title bar.** The window has a hidden title, a transparent title bar, full-size content and an *empty* unified `NSToolbar`. The toolbar exists only to make the title bar 52 pt tall so the traffic lights sit centered on the same line as the glass header (`Reader.barHeight = 52`). The header draws all controls itself. In full screen the toolbar is hidden (`AppDelegate.windowWillEnterFullScreen`).
-- **Pages under the glass.** Panes reach the top of the window. `applyInsets()` gives each `ReaderPDF` content insets equal to the header (and the bottom tools) so the first page starts below the header but scrolls under it. `ReaderPDF.go(to:)` corrects PDFKit ignoring those insets when jumping to a page.
+- **Pages under the glass.** Panes reach the top of the window. `applyInsets()` gives each `ReaderPDF` content insets equal to the header (and the bottom tools) so the first page starts below the header but scrolls under it. `ReaderPDF.go(to:)` corrects PDFKit ignoring those insets when jumping to a page. `ReaderPDF.spot` and `restore(_:)` save and return to the point just below the header whenever a pane reloads, changes size or gets new insets.
 - **Glass.** `Design/Glass.swift` uses `NSGlassEffectView` (Liquid Glass) on macOS 26+ and an `NSVisualEffectView` blur on macOS 14–15.
 - **Motion.** All animation helpers live in `Design/Motion.swift` and turn themselves off when Reduce Motion is on.
 - **Tab bar styles.** `Preferences.tabBarStyle` picks *compact* (tabs sized to their titles) or *wide* (tabs share the whole strip). Both use `TabItem` controls built by `Reader+TabStrip.swift`. A resize updates their frames in the same layout pass. `HeaderLayout` snaps the groups to backing pixels. The icon buttons stay in fixed slots as the header moves.

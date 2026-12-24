@@ -91,10 +91,24 @@ class Button: NSButton {
     }
 }
 
-/// Draws the button's title and image inside a horizontally inset frame.
+/// Draws the button's title and image inside a horizontally inset frame, and keeps
+/// SF Symbols whole on displays of any scale.
 final class InsetCell: NSButtonCell {
     var inset: CGFloat = 0
     override func drawInterior(withFrame frame: NSRect, in controlView: NSView) {
         super.drawInterior(withFrame: frame.inset(inset, 0), in: controlView)
+    }
+
+    /// AppKit passes the symbol's alignment rectangle, which is shorter than its artwork.
+    /// In a window on a 1x display it also clips to that rectangle, cutting off the top and
+    /// bottom of the icon. Pass the frame of the whole image, so there is nothing to cut.
+    override func drawImage(_ image: NSImage, withFrame frame: NSRect, in controlView: NSView) {
+        let alignment = image.alignmentRect
+        let spaceAbove = image.size.height - alignment.maxY
+        let origin = NSPoint(x: frame.minX - alignment.minX, y: frame.minY - spaceAbove)
+        let whole = NSRect(origin: origin, size: image.size)
+        // Start on a whole pixel. A half-pixel offset would blur thin strokes at 1x.
+        let aligned = controlView.backingAlignedRect(whole, options: .alignAllEdgesNearest)
+        super.drawImage(image, withFrame: NSRect(origin: aligned.origin, size: image.size), in: controlView)
     }
 }

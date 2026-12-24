@@ -44,6 +44,32 @@ final class ReaderPDF: PDFView {
         scroll.reflectScrolledClipView(clip)
     }
 
+    /// The point of the document just below the header, where reading continues.
+    ///
+    /// PDFKit's `currentDestination` can't be used for this. It measures from the bottom inset
+    /// while `go(to:)` measures from the top one, so saving and restoring would move the page.
+    var spot: PDFDestination? {
+        let line = NSPoint(x: bounds.minX, y: bounds.maxY - insets.top)
+        // Look past the page gap, or a page resting below the header would count as the one before.
+        let reach = pageBreakMargins.top * max(1, scaleFactor) + 1
+        guard let page = page(for: NSPoint(x: line.x + reach, y: line.y - reach), nearest: true) else { return nil }
+        return PDFDestination(page: page, at: convert(line, to: page))
+    }
+
+    /// Scrolls so that a saved `spot` sits just below the header again.
+    func restore(_ spot: PDFDestination) {
+        go(to: spot)
+        guard let scroll = scroller, let page = spot.page else { return }
+        let clip = scroll.contentView
+        let line = NSPoint(x: bounds.minX, y: bounds.maxY - insets.top)
+        let landedY = clip.convert(convert(spot.point, from: page), from: self).y
+        let wantedY = clip.convert(line, from: self).y
+        var target = clip.bounds
+        target.origin.y += landedY - wantedY
+        clip.scroll(to: clip.constrainBoundsRect(target).origin)
+        scroll.reflectScrolledClipView(clip)
+    }
+
     override func scrollWheel(with event: NSEvent) {
         // A regular vertical mouse wheel should also work in sideways mode.
         if displayDirection == .horizontal, abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),

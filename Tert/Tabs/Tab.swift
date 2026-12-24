@@ -10,17 +10,62 @@ struct Position {
     var zoom: CGFloat?
 }
 
-/// One tab: one or two panes, which side is active and how the split is shaped.
+/// One tab: one or more panes, how they share the window and which one is active.
+/// `views[n]` belongs to pane `n` of the arrangement, so change them together through
+/// the methods below.
 final class Tab {
     var views: [Position]
     var active = 0
-    var sideBySide = true
-    var fraction: CGFloat = 0.5
+    var arrangement = SplitArrangement.pane
+
     init(_ book: Book) { views = [Position(book: book, style: Preferences.defaultLayout)] }
+
+    var isSplit: Bool { views.count > 1 }
+    var canSplit: Bool { views.count < SplitArrangement.maximumPanes }
     var name: String {
-        if views.count == 2 && views[0].book !== views[1].book {
-            return views.map { $0.book.url.deletingPathExtension().lastPathComponent }.joined(separator: "  /  ")
-        }
-        return views[0].book.name
+        var books: [Book] = []
+        for view in views where !books.contains(where: { $0 === view.book }) { books.append(view.book) }
+        guard books.count > 1 else { return views[0].book.name }
+        return books.map { $0.url.deletingPathExtension().lastPathComponent }.joined(separator: "  /  ")
+    }
+
+    /// Splits the pane at `side`. The new pane becomes the active one.
+    func insert(_ position: Position, at edge: SplitEdge, of side: Int) {
+        guard canSplit, views.indices.contains(side) else { return }
+        let index = edge.isFirst ? side : side + 1
+        arrangement = arrangement.splitting(side, at: edge)
+        views.insert(position, at: index)
+        active = index
+    }
+
+    /// Closes one pane. The last one stays, because a tab always shows a document.
+    func remove(_ side: Int) {
+        guard isSplit, views.indices.contains(side) else { return }
+        arrangement = arrangement.removing(side)
+        views.remove(at: side)
+        if active > side { active -= 1 }
+        active = min(active, views.count - 1)
+    }
+
+    /// Moves a pane to the edge of another one.
+    func move(_ side: Int, to edge: SplitEdge, of target: Int) {
+        guard side != target, views.indices.contains(side), views.indices.contains(target) else { return }
+        let position = views[side]
+        remove(side)
+        insert(position, at: edge, of: target > side ? target - 1 : target)
+    }
+
+    /// Two panes trade documents. The active document stays active in its new place.
+    func swap(_ side: Int, with other: Int) {
+        guard views.indices.contains(side), views.indices.contains(other) else { return }
+        views.swapAt(side, other)
+        if active == side { active = other } else if active == other { active = side }
+    }
+
+    /// Changes the layout. New panes start as another view of the active document.
+    func arrange(_ new: SplitArrangement) {
+        guard new.count >= views.count, new.count <= SplitArrangement.maximumPanes else { return }
+        views += Array(repeating: views[active], count: new.count - views.count)
+        arrangement = new
     }
 }

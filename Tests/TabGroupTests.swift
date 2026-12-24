@@ -86,7 +86,7 @@ final class TabGroupTests: XCTestCase {
         _ = try openSample(original)
         original.createGroup(named: "Work", withCurrentTabs: false)
         _ = try openSample(original)
-        original.orient(false)
+        original.addPane(at: .bottom)
         original.zoom(1)
         let scale = original.pdf.scaleFactor
         original.saveSession(to: defaults)
@@ -96,7 +96,7 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(restored.currentGroup.name, "Work")
         XCTAssertEqual(restored.tab?.views.count, 2)
         XCTAssertEqual(restored.tab?.active, 1)
-        XCTAssertFalse(restored.split.isVertical)
+        XCTAssertEqual(restored.split.arrangement, .rows(2))
         XCTAssertEqual(restored.pdf.scaleFactor, scale, accuracy: 0.001)
         XCTAssertTrue(restored.ordinaryTabs.tabs.isEmpty)
         XCTAssertEqual(restored.ordinaryTabs.tabCount, "1 Tab")
@@ -135,5 +135,34 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(restored.pane.style, .page)
         XCTAssertEqual(restored.pane.pageIndex, 2)
         XCTAssertTrue(restored.pane.bestFit)
+    }
+
+    func testFourPanesSurviveASessionWithAMissingFile() throws {
+        let sample = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try ["a", "b", "c", "d"].map { name in
+            let url = folder.appendingPathComponent(name + ".pdf")
+            try FileManager.default.copyItem(at: sample, to: url)
+            return url
+        }
+        let tab = Tab(try Importer.load(files[0]))
+        tab.insert(Position(book: try Importer.load(files[1]), index: 1), at: .right, of: 0)
+        tab.insert(Position(book: try Importer.load(files[2]), index: 2), at: .bottom, of: 1)
+        tab.insert(Position(book: try Importer.load(files[3]), index: 3), at: .right, of: 2)
+        tab.arrangement = tab.arrangement.settingFraction(0.3, at: [])
+        let record: [String: Any] = ["tabs": [GroupSession.entry(tab)], "selected": 0]
+
+        let whole = try XCTUnwrap(GroupSession.restore(record, reusing: []).tabs.first)
+        XCTAssertEqual(whole.views.map(\.index), [0, 1, 2, 3])
+        XCTAssertEqual(whole.arrangement, tab.arrangement)
+        XCTAssertEqual(whole.active, 3)
+
+        try FileManager.default.removeItem(at: files[1])
+        let partial = try XCTUnwrap(GroupSession.restore(record, reusing: []).tabs.first)
+        XCTAssertEqual(partial.views.map(\.index), [0, 2, 3])
+        XCTAssertEqual(partial.arrangement, tab.arrangement.removing(1))
+        XCTAssertEqual(partial.active, 2)
     }
 }

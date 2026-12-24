@@ -27,6 +27,7 @@ enum Importer {
     ]
     static let extensions = ["pdf", "txt", "tex", "md", "markdown", "epub"] + images + Array(rich.keys)
     static let types = extensions.compactMap { UTType(filenameExtension: $0) }
+    static func canOpen(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
     static let queue = DispatchQueue(label: "Tert.Import", qos: .userInitiated)
 
     static func load(_ url: URL) throws -> Book {

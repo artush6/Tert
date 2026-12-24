@@ -26,6 +26,10 @@ extension NSColor {
     static let hoverFill = ink(0.055, 0.08)
     static let selectedFill = ink(0.085, 0.13)
     static let pressedFill = ink(0.13, 0.18)
+    /// Where a dragged file will land. Mid grays, because they must show on white pages
+    /// and on the dark canvas at the same time.
+    static let dropFill = NSColor(white: 0.5, alpha: 0.22)
+    static let dropEdge = NSColor(white: 0.5, alpha: 0.75)
 }
 
 extension NSAppearance {
