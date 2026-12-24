@@ -21,7 +21,8 @@ final class TabGroupTests: XCTestCase {
 
     private func restore(_ reader: Reader, from defaults: UserDefaults, reopen: Bool = true) {
         let done = expectation(description: "Read saved group")
-        reader.restoreSession(from: defaults, reopen: reopen) { done.fulfill() }
+        guard let session = defaults.dictionary(forKey: "session") else { return XCTFail("No session was saved") }
+        reader.restoreSession(session, reopen: reopen) { done.fulfill() }
         wait(for: [done], timeout: 5)
     }
 
@@ -89,7 +90,7 @@ final class TabGroupTests: XCTestCase {
         original.addPane(at: .bottom)
         original.zoom(1)
         let scale = original.pdf.scaleFactor
-        original.saveSession(to: defaults)
+        defaults.set(original.sessionRecord(), forKey: "session")
 
         let restored = reader()
         restore(restored, from: defaults)
@@ -100,7 +101,7 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(restored.pdf.scaleFactor, scale, accuracy: 0.001)
         XCTAssertTrue(restored.ordinaryTabs.tabs.isEmpty)
         XCTAssertEqual(restored.ordinaryTabs.tabCount, "1 Tab")
-        restored.saveSession(to: defaults)
+        defaults.set(restored.sessionRecord(), forKey: "session")
 
         let next = reader()
         restore(next, from: defaults)

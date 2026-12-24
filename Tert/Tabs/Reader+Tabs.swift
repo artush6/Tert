@@ -80,6 +80,11 @@ extension Reader {
         addGroupDestinations(to: m, for: t)
         if t !== tabs.first { m.option("Move Left", symbol: "arrow.left") { [weak self] in self?.move(t,-1) } }
         if t !== tabs.last { m.option("Move Right", symbol: "arrow.right") { [weak self] in self?.move(t,1) } }
+        if let windows, !holdsOnly(t) {
+            m.option("Move to New Window", symbol: "macwindow.badge.plus") { [weak self] in
+                if let self { windows.detach(t, from: self) }
+            }
+        }
         m.addItem(.separator())
         m.option("Close Tab", symbol: "xmark") { [weak self] in self?.close(t) }
         m.option("Close Other Tabs", symbol: "xmark.square") { [weak self] in self?.save(); self?.tabs = [t]; self?.select(t) }

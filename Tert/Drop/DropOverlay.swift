@@ -1,6 +1,6 @@
 import AppKit
 
-/// Covers the whole window and receives every file or pane dragged over it. It has to sit on top:
+/// Covers the whole window and receives every file, tab or pane dragged over it. It has to sit on top:
 /// PDFKit's page view and image views accept file drags themselves, so a file dropped on a
 /// page would never reach a view behind them. Clicks and scrolling pass straight through.
 final class DropOverlay: NSView {
@@ -19,7 +19,7 @@ final class DropOverlay: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        registerForDraggedTypes([.fileURL, PaneHandle.pasteboardType])
+        registerForDraggedTypes([.fileURL, DropPayload.paneType, DropPayload.tabType])
         for view in [highlight, hint] {
             view.alphaValue = 0
             view.isHidden = true
@@ -33,12 +33,18 @@ final class DropOverlay: NSView {
     // MARK: Dragging
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        payload = Self.payload(on: sender.draggingPasteboard)
+        payload = payload(of: sender)
         return draggingUpdated(sender)
     }
 
-    private static func payload(on pasteboard: NSPasteboard) -> DropPayload? {
-        if let pane = pasteboard.string(forType: PaneHandle.pasteboardType).flatMap(Int.init) { return .pane(pane) }
+    private func payload(of drag: NSDraggingInfo) -> DropPayload? {
+        let pasteboard = drag.draggingPasteboard
+        if let pane = pasteboard.string(forType: DropPayload.paneType).flatMap(Int.init) {
+            // The number only means something in the window the pane came from.
+            guard let source = drag.draggingSource as? NSView, source.window === window else { return nil }
+            return .pane(pane)
+        }
+        if let id = pasteboard.string(forType: DropPayload.tabType).flatMap(UUID.init) { return .tab(id) }
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         let dragged = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
         let files = dragged.filter(Importer.canOpen)
@@ -52,8 +58,8 @@ final class DropOverlay: NSView {
             return []
         }
         if next != current { move(to: next, from: point) }
-        if case .pane = payload { return .move }
-        return .copy
+        if case .files = payload { return .copy }
+        return .move
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) { finish(landing: false) }

@@ -2,6 +2,18 @@
 
 What changed for people using Tert, newest first. The reasons behind technical choices are in [Docs/DECISIONS.md](Docs/DECISIONS.md). Changes before 1.2.0 are in the Git history.
 
+## 1.3.0 (2026-12-24)
+
+### New
+
+- **Drag tabs.** Drag a tab by its title onto the side of a page to split, along the tab bar to reorder, or out of the window to open it in a new one. The picture under the pointer turns into a small window once you leave.
+- **More than one window.** File → New Window (⇧⌘N), or Window → Move Tab to New Window. Tabs can be dragged between windows, and every window reopens the next time you start Tert.
+- A pane dragged out of the window by its first button opens in a new window.
+
+### Changed
+
+- The saved session has a new list for additional windows. Version 1.2.0 ignores it and opens only the first window.
+
 ## 1.2.0 (2026-12-24)
 
 ### New

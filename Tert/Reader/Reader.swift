@@ -3,12 +3,14 @@ import PDFKit
 
 /// The window's controller: owns the tabs, the panes, the floating controls and the welcome
 /// screen. Layout lives in Reader+Layout, focus/hover/find/zoom in Reader+Chrome, controls in
-/// Reader+Controls, tabs and groups in Tabs/, splits in Splits/ and dropped files in Drop/.
+/// Reader+Controls, tabs and groups in Tabs/, splits in Splits/ and dragging in Drop/.
 final class Reader: NSViewController, NSTextFieldDelegate {
     /// Height of the floating header. Matches the title bar of a unified toolbar,
     /// so the window buttons sit on the same line as the glass groups.
     static let barHeight = HeaderLayout.height
 
+    /// The other windows, for moving tabs between them.
+    weak var windows: ReaderWindows?
     let root = Surface()
     let drop = DropOverlay()
     let welcome = Welcome()
@@ -27,7 +29,7 @@ final class Reader: NSViewController, NSTextFieldDelegate {
     let tabPill = Surface()
     /// The short line under the active side of a split tab.
     let paneMarker = Surface()
-    /// Shows where a file dragged over the tabs would open.
+    /// Shows where a file or tab dragged over the strip would go.
     let dropMarker = Surface()
     let groupButton = Button("chevron.down", "Tab Groups")
     let home = Button("square.grid.2x2", "Recent Files  ⌘N")

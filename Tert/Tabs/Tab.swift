@@ -14,6 +14,8 @@ struct Position {
 /// `views[n]` belongs to pane `n` of the arrangement, so change them together through
 /// the methods below.
 final class Tab {
+    /// Names the tab while it is dragged. Not saved.
+    let id = UUID()
     var views: [Position]
     var active = 0
     var arrangement = SplitArrangement.pane
@@ -31,11 +33,21 @@ final class Tab {
 
     /// Splits the pane at `side`. The new pane becomes the active one.
     func insert(_ position: Position, at edge: SplitEdge, of side: Int) {
-        guard canSplit, views.indices.contains(side) else { return }
+        insert([position], arranged: .pane, active: 0, at: edge, of: side)
+    }
+
+    /// Splits the pane at `side` to make room for all of another tab's panes.
+    func insert(_ other: Tab, at edge: SplitEdge, of side: Int) {
+        insert(other.views, arranged: other.arrangement, active: other.active, at: edge, of: side)
+    }
+
+    private func insert(_ added: [Position], arranged: SplitArrangement, active addedActive: Int,
+                        at edge: SplitEdge, of side: Int) {
+        guard views.count + added.count <= SplitArrangement.maximumPanes, views.indices.contains(side) else { return }
         let index = edge.isFirst ? side : side + 1
-        arrangement = arrangement.splitting(side, at: edge)
-        views.insert(position, at: index)
-        active = index
+        arrangement = arrangement.splitting(side, at: edge, adding: arranged)
+        views.insert(contentsOf: added, at: index)
+        active = index + addedActive
     }
 
     /// Closes one pane. The last one stays, because a tab always shows a document.

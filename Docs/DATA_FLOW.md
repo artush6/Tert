@@ -18,11 +18,11 @@ Tert reads files and never writes to them. Everything it keeps is in its own `Us
 
 The reader keeps converted documents in memory until the last view closes. Sessions and recents keep the original file path. Restoring a LaTeX tab rebuilds its preview unless the book is already open.
 
-## Dragging files or panes
+## Dragging files, tabs or panes
 
-1. macOS calls `DropOverlay` when a drag enters the window. It reads the file URLs and keeps those `Importer.canOpen` accepts, or recognizes a pane dragged by its handle (pasteboard type `local.tert.pane`, holding only the pane's number).
+1. macOS calls `DropOverlay` when a drag enters the window. It reads the file URLs and keeps those `Importer.canOpen` accepts, or recognizes a pane dragged by its handle (pasteboard type `local.tert.pane`, holding only the pane's number) or a tab dragged by its title (`local.tert.tab`, holding an `id` that exists only while Tert runs).
 2. On each movement `Reader.dropTarget(at:payload:)` works out what a drop would do there: over the tab strip a new tab between the nearest two, near a pane's side a split, in its middle a replacement, on the welcome screen a new tab.
-3. Releasing files calls `open(_:placement:)`. Releasing a pane moves it, swaps it with the one below the pointer, or gives it its own tab. Files are read, never moved or changed.
+3. Releasing files calls `open(_:placement:)`. Releasing a pane moves it, swaps it with the one below the pointer, or gives it its own tab. Releasing a tab calls `placeTab`, which takes the tab out of its old place, reading positions included, and adds it to the new one. Released outside every window, a tab or pane goes to `ReaderWindows.detach`, which opens a window for it. Files are read, never moved or changed.
 
 ## Switching tabs
 
@@ -38,8 +38,10 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 
 ## Quit and relaunch
 
-- At quit, `App.applicationWillTerminate` calls `Reader.saveSession()`, which stores the open tabs under `session` (whether or not restore is on, so turning it on later still has something to restore).
+- At quit, `App.applicationWillTerminate` calls `ReaderWindows.saveSession()`, which stores the open tabs of every window under `session` (whether or not restore is on, so turning it on later still has something to restore).
 - At launch, Tert reads the names first. With automatic reopening enabled it loads just the selected group on `Importer.queue`. Without it, Welcome opens and named groups can still be selected. A legacy session becomes the ordinary group.
+- Additional windows open behind the first one with their saved frames. With automatic reopening off they don't open, and their named groups join the first window.
+- Closing a window while others are open discards its ordinary tabs, as closing them one by one would. Its named groups move to another window.
 - Each group restores the selected tab, page, manual zoom or fit, layout, split shape and active side. Exact scroll points stay in memory only. Missing and locked documents are skipped. Their panes close and the remaining ones keep their own data. Finder opens run after loading the initial group.
 
 ## What is stored
@@ -58,7 +60,7 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 | `pinnedFiles` | [String] | `Welcome.swift` | File paths pinned to the top of the welcome screen |
 | `listView` | Bool | `Welcome.swift` | Welcome screen shows a list instead of a grid |
 | `sortByName` | Bool | `Welcome.swift` | Welcome screen sorts by name instead of recency |
-| `session` | Dictionary | `Reader+Session.swift` | Ordinary `tabs` and `selected`, named `groups` with their own name, tabs and selection, optional `currentGroup` name. Each tab stores `paths`, `pages`, `styles`, `zooms` per pane (up to six) plus `active` and `arrangement`, a nested dictionary with the split shape. `sideBySide` and `fraction` describe the outermost split. They are all that older versions wrote, are still read when `arrangement` is missing or doesn't match, and are still written so an older version can open the session. Missing or zero zoom means fit page. |
+| `session` | Dictionary | `Reader+Session.swift` | Ordinary `tabs` and `selected`, named `groups` with their own name, tabs and selection, optional `currentGroup` name. `windows` lists the additional windows, each a dictionary with the same keys plus `frame` (AppKit's text form of the window's frame). Versions before 1.3.0 ignore `windows` and drop it when they save. Each tab stores `paths`, `pages`, `styles`, `zooms` per pane (up to six) plus `active` and `arrangement`, a nested dictionary with the split shape. `sideBySide` and `fraction` describe the outermost split. They are all that older versions wrote, are still read when `arrangement` is missing or doesn't match, and are still written so an older version can open the session. Missing or zero zoom means fit page. |
 | `NSWindow Frame Leaf.Reader` | String | AppKit | Window size and position (`setFrameAutosaveName`) |
 
 `ReadingLayout`, `TabBarStyle` and `AppearanceChoice` raw values are stored. `ReadingLayout`'s raw values are also its menu titles, so rewording a layout's title resets people's stored choice and drops it from restored sessions (see DECISIONS #6).

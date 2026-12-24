@@ -37,6 +37,7 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Next / previous tab | Control Tab / Control Shift Tab |
 | Focus / full screen | ⇧⌘F / Control ⌘F |
 | Close tab | ⌘W |
+| New window / close window | ⇧⌘N / ⇧⌘W |
 
 Click a pane or its title to target it. The underline marks the active one, and with three or more panes it also has an outline. The floating page and zoom controls act on that pane. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace a pane's document.
 
@@ -52,6 +53,7 @@ A tab can show up to six panes in any mix of rows and columns.
 - **Pane buttons**: in a split, move the pointer over a pane to split it further or close it. Drag the first button to move the pane somewhere else, or onto another pane to swap them. Click it for more, such as moving the pane to its own tab.
 - **Dividers**: drag to resize, double-click for equal sizes.
 - **Window menu**: Split Right and Split Below add a pane next to the active one.
+- **Tabs**: drag another tab onto the side of a page to show both. See below.
 
 ## Drag and drop
 
@@ -61,10 +63,31 @@ Drop files anywhere in the window. A preview shows where they will go before you
 | --- | --- |
 | The tab bar | A new tab at that spot |
 | The left, right, top or bottom of a pane | A new pane on that side |
-| The middle of a pane | Replaces that pane's document |
+| The middle of the page | A new tab |
+| The middle of a pane in a split | Replaces that pane's document |
 | The welcome screen | New tabs |
 
-In focus mode and full screen, move to the top while dragging to reveal the tab bar. When you drop several files on a pane's side, the first one splits it and the rest open as tabs. Dropped on the middle, they all open as tabs. Once a tab has six panes, files can only replace a document or open as tabs.
+In focus mode and full screen, move to the top while dragging to reveal the tab bar. Several files dropped together open as tabs wherever they land. Once a tab has six panes, files can only replace a document or open as tabs.
+
+### Dragging tabs
+
+Tabs can be dragged by their titles.
+
+| Drop on | Result |
+| --- | --- |
+| The tab bar | Moves the tab there |
+| The side of a page | Joins the split on that side. A tab that is already split keeps its layout |
+| The middle of a pane in a split | The two documents trade places |
+| Another Tert window | Moves the tab to that window |
+| Outside every window | Opens the tab in a new window |
+
+Press Escape while dragging to cancel. A pane dragged out by its first button also opens in a new window.
+
+## Windows
+
+**File → New Window** (⇧⌘N) opens an empty window. **Window → Move Tab to New Window** does the same as dragging a tab out. Menu commands and files from Finder go to the window in front.
+
+Each window has its own tabs and tab groups. Closing a window closes its ordinary tabs and moves its named groups to another open window. When you quit, Tert remembers every window with its tabs, size and position.
 
 ## Tab groups
 
@@ -79,7 +102,7 @@ Tert saves groups locally when you quit. On launch it loads the selected group f
 Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept between launches.
 
 - **Appearance**: light (the default white theme), dark, or follow the system.
-- **Reopen tabs from last time**: on by default. At launch Tert reopens the tabs you had open when you quit, on the same pages, with the same layouts and splits. Files that were moved or deleted are skipped.
+- **Reopen tabs from last time**: on by default. At launch Tert reopens the windows and tabs you had open when you quit, on the same pages, with the same layouts and splits. Files that were moved or deleted are skipped.
 - **Tab bar**: *Compact* sizes each tab to its title; *Wide* lets the tabs share the whole bar.
 - **Layout for new tabs**: the layout a newly opened document starts in.
 - **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The same choices are in the layout menu and under the thumbnails.

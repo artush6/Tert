@@ -1,0 +1,92 @@
+import AppKit
+import XCTest
+@testable import Tert
+
+/// Closing, saving and restoring more than one window.
+@MainActor
+final class ReaderWindowsTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private var suite = ""
+
+    override func setUp() async throws {
+        suite = "Tert.WindowTests." + UUID().uuidString
+        defaults = UserDefaults(suiteName: suite)
+    }
+    override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
+
+    private func addTab(to item: ReaderWindow) throws {
+        let sample = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
+        item.reader.insert(Tab(try Importer.load(sample)))
+    }
+
+    private func restored(reopen: Bool = true) -> ReaderWindows {
+        let windows = ReaderWindows()
+        windows.add()
+        let done = expectation(description: "Restore every window")
+        windows.restoreSession(from: defaults, reopen: reopen) { done.fulfill() }
+        wait(for: [done], timeout: 5)
+        return windows
+    }
+
+    func testEveryWindowComesBackWithItsTabsAndFrame() throws {
+        let windows = ReaderWindows()
+        let first = windows.add()
+        try addTab(to: first)
+        let second = windows.add(frame: NSRect(x: 60, y: 60, width: 800, height: 600))
+        try addTab(to: second)
+        try addTab(to: second)
+        second.reader.createGroup(named: "Study", withCurrentTabs: false)
+        windows.add()
+        windows.saveSession(to: defaults)
+
+        let again = restored()
+        XCTAssertEqual(again.all.count, 2, "Empty windows are not saved")
+        XCTAssertEqual(again.all.map(\.reader.ordinaryTabs.tabCount), ["1 Tab", "2 Tabs"])
+        XCTAssertEqual(again.all[1].reader.currentGroup.name, "Study")
+        XCTAssertEqual(again.all[1].window.frame.size, NSSize(width: 800, height: 600))
+        for item in windows.all + again.all { item.window.orderOut(nil) }
+    }
+
+    func testWithoutReopeningOnlyNamedGroupsOfOtherWindowsReturn() throws {
+        let windows = ReaderWindows()
+        try addTab(to: windows.add())
+        let second = windows.add()
+        try addTab(to: second)
+        second.reader.createGroup(named: "Study", withCurrentTabs: true)
+        windows.saveSession(to: defaults)
+
+        let again = restored(reopen: false)
+        XCTAssertEqual(again.all.count, 1)
+        XCTAssertTrue(again.all[0].reader.tabs.isEmpty)
+        XCTAssertEqual(again.all[0].reader.namedGroups.map(\.name), ["Study"])
+    }
+
+    func testClosingAWindowKeepsItsNamedGroupsAndFreesIt() throws {
+        let windows = ReaderWindows()
+        let first = windows.add()
+        first.reader.createGroup(named: "Study", withCurrentTabs: false)
+        weak var closed: Reader?
+        try autoreleasepool {
+            let second = windows.add()
+            closed = second.reader
+            try addTab(to: second)
+            second.reader.createGroup(named: "Study", withCurrentTabs: true)
+            second.window.close()
+        }
+        XCTAssertEqual(windows.all.count, 1)
+        XCTAssertEqual(first.reader.namedGroups.map(\.name), ["Study", "Study 2"])
+        XCTAssertEqual(first.reader.namedGroups[1].tabs.count, 1)
+        let deadline = Date().addingTimeInterval(3)
+        while closed != nil, Date() < deadline { autoreleasepool { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) } }
+        XCTAssertNil(closed, "A closed window must not stay in memory")
+    }
+
+    func testTheLastWindowIsKeptForSaving() throws {
+        let windows = ReaderWindows()
+        let only = windows.add()
+        try addTab(to: only)
+        only.window.close()
+        windows.saveSession(to: defaults)
+        XCTAssertEqual((defaults.dictionary(forKey: "session")?["tabs"] as? [Any])?.count, 1)
+    }
+}

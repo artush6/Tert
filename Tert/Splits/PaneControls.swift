@@ -5,7 +5,7 @@ final class PaneControls: NSView {
     static let size = NSSize(width: 124, height: 32)
     override var isFlipped: Bool { true }
 
-    let handle = PaneHandle("arrow.up.and.down.and.arrow.left.and.right", "Drag to Move   ·   Click for Options")
+    let handle = DragButton("arrow.up.and.down.and.arrow.left.and.right", "Drag to Move   ·   Click for Options")
     let splitRight = Button("rectangle.split.2x1", "Split Right")
     let splitBelow = Button("rectangle.split.1x2", "Split Below")
     let close = Button("xmark", "Close This Pane")

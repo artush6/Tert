@@ -93,11 +93,11 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 
 ```
 Tert/
-  App/          Launch, window, menus (main.swift, AppDelegate.swift, App+Menus.swift)
+  App/          Launch, menus and the windows (AppDelegate, App+Menus, ReaderWindow, ReaderWindows)
   Reader/       Reader controller, panes, HeaderLayout, ZoomCalculator, input, controls, chrome, files, session
   Tabs/         Tab, TabGroup, GroupSession, tab strip, TabItem controls and menus
   Splits/       How a tab is divided into panes: the arrangement, split view, dividers, pane buttons, split menus
-  Drop/         Dragging files and panes over the window: where a drop goes and the animated preview
+  Drop/         Dragging files, tabs and panes: the drag source, where a drop goes and the animated preview
   Thumbnails/   The floating page-thumbnail sidebar
   Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
   Settings/     Preferences (every stored setting) and the Settings window
@@ -117,7 +117,8 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 - **A new screen or panel** gets its own folder under `Tert/` (like `Welcome/`, `Thumbnails/`).
 - **New reader behavior** goes in a `Reader+<Concern>.swift` extension in `Reader/` (or `Tabs/` for tab behavior), not in `Reader.swift`, which is already near its size limit.
 - **Split behavior** goes in `Splits/`. Work out the shape in `SplitArrangement` (plain values, tested without a window) and change tabs through `Reader+Splits.swift`.
-- **Drop behavior** goes in `Drop/`. Where a drop lands is decided in `DropMap` (plain geometry). Don't register other views for file drags.
+- **Drop behavior** goes in `Drop/`. Where a drop lands is decided in `DropMap` (plain geometry). Don't register other views for file drags. Something new to drag uses `DragButton` and a case in `DropPayload`.
+- **Anything about several windows** goes in `App/ReaderWindows.swift`. A `Reader` only knows its own window, and reaches others through `windows`.
 - **A new setting**: add a property to `Settings/Preferences.swift`, a row in `Settings/SettingsWindowController.swift`, and react in `Reader/Reader+Preferences.swift`. Never read `UserDefaults` for a setting anywhere else.
 - **A reusable control or visual primitive** goes in `Design/`. Feature-specific views stay in their feature folder.
 - **A new file format** goes in `Import/` and must not touch AppKit views.

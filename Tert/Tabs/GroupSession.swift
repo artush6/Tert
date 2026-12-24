@@ -1,6 +1,17 @@
 import Foundation
 
 extension TabGroup {
+    /// The named groups of a saved window. Their tabs open on first use.
+    static func named(in session: [String: Any]) -> [TabGroup] {
+        let records = session["groups"] as? [[String: Any]] ?? []
+        return records.compactMap { record in
+            guard let name = record["name"] as? String else { return nil }
+            let group = TabGroup(name: name)
+            group.pending = record
+            return group
+        }
+    }
+
     /// Include unopened tabs even if the user quits while the group is loading.
     var session: [String: Any] {
         let saved = pending?["tabs"] as? [[String: Any]] ?? []

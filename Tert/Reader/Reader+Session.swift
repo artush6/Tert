@@ -2,28 +2,17 @@ import AppKit
 
 extension Reader {
     /// Keep the original tabs and selected keys at the top level for older sessions.
-    func saveSession(to defaults: UserDefaults = .standard) {
+    func sessionRecord() -> [String: Any] {
         save()
         var session = ordinaryTabs.session
         session["groups"] = namedGroups.map(\.session)
         session["currentGroup"] = currentGroup.name
-        defaults.set(session, forKey: "session")
+        return session
     }
 
     /// Build the menu immediately. Inactive groups only need paths until first use.
-    func restoreSession(from defaults: UserDefaults = .standard, reopen: Bool = Preferences.restoreTabs,
-                        then done: @escaping () -> Void) {
-        guard let session = defaults.dictionary(forKey: "session") else {
-            done()
-            return
-        }
-        let storedGroups = session["groups"] as? [[String: Any]] ?? []
-        namedGroups = storedGroups.compactMap { record in
-            guard let name = record["name"] as? String else { return nil }
-            let group = TabGroup(name: name)
-            group.pending = record
-            return group
-        }
+    func restoreSession(_ session: [String: Any], reopen: Bool, then done: @escaping () -> Void) {
+        namedGroups = TabGroup.named(in: session)
         refreshGroupTitle()
         guard reopen else {
             done()
@@ -31,6 +20,7 @@ extension Reader {
         }
         var ordinary = session
         ordinary.removeValue(forKey: "groups")
+        ordinary.removeValue(forKey: "windows")
         ordinaryTabs.pending = ordinary
         if let name = session["currentGroup"] as? String,
            let saved = namedGroups.first(where: { $0.name == name }) {

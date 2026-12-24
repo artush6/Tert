@@ -8,7 +8,9 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | File | What it does |
 |---|---|
 | `main.swift` | Starts `NSApplication` with the `App` delegate |
-| `AppDelegate.swift` | `App`: builds the window (hidden title, empty unified toolbar for the 52 pt title bar), applies the appearance, restores the session, routes Finder opens, saves the session at quit, full-screen hooks |
+| `AppDelegate.swift` | `App`: opens the first window, applies the appearance, restores the session, routes Finder opens, saves the session at quit |
+| `ReaderWindow.swift` | One window and its reader: hidden title, empty unified toolbar for the 52 pt title bar, remembered frame, full-screen and display changes |
+| `ReaderWindows.swift` | All open windows: which one is in front, new and closed windows, moving a tab out into its own window, saving and restoring them |
 | `App+Menus.swift` | The whole menu bar, including Settings… (⌘,) |
 
 ### Reader/
@@ -34,6 +36,8 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 ### Tabs/
 | File | What it does |
 |---|---|
+| `Reader+TabMoves.swift` | What dropping a tab does: reorder, join a split, trade places with a pane, move between windows |
+| `TabPreview.swift` | The pictures that follow the pointer while a tab is dragged |
 | `Tab.swift` | `Position` (where a pane is in a document) and `Tab` (one to six positions, the split arrangement and the active pane) |
 | `TabViewport.swift` | Clips and side-scrolls the tab strip |
 | `Reader+Tabs.swift` | Select / render / close tabs, tab and layout menus |
@@ -54,8 +58,7 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `SplitIcon.swift` | Draws an arrangement as a small icon for the split button and its menu |
 | `SplitView.swift` | Shows the panes and dividers of the current tab |
 | `SplitDivider.swift` | The line between panes: drag to resize, double-click for equal sizes |
-| `PaneControls.swift` | The buttons that appear over a pane in a split |
-| `PaneHandle.swift` | The first of those buttons: drag it to move the pane, click it for the pane's menu |
+| `PaneControls.swift` | The buttons that appear over a pane in a split. The first is a `DragButton`: drag it to move the pane, click it for the pane's menu |
 | `Reader+Splits.swift` | Add, close, move, swap and detach panes; ⌘D |
 | `Reader+SplitMenus.swift` | The split button's menu and each pane's menu |
 
@@ -63,7 +66,8 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | File | What it does |
 |---|---|
 | `DropMap.swift` | Decides from the pointer's position where a drop goes. Plain geometry, no AppKit views |
-| `DropPayload.swift` | What is being dragged: files, or one of the panes |
+| `DragButton.swift` | A button that can also be dragged: tab titles and pane handles. Reports when it is let go outside every window |
+| `DropPayload.swift` | What is being dragged: files, a tab, or one of the panes |
 | `DropTarget.swift` | One possible landing place: placement, frame, corner radius and label |
 | `DropOverlay.swift` | The invisible view on top of the window that receives every drag and animates the preview |
 | `DropHighlight.swift` | The shape that glides between landing places |
@@ -130,6 +134,8 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Tests/ButtonIconTests.swift` | Icons aren't cropped on displays that aren't Retina |
 | `Tests/SplitArrangementTests.swift` | Adding, removing, measuring and saving split shapes |
 | `Tests/DropMapTests.swift` | Which part of the window means which placement |
+| `Tests/TabDragTests.swift` | Dragging tabs within a window, between windows and out of them |
+| `Tests/ReaderWindowsTests.swift` | Closing, saving and restoring several windows |
 | `Tests/ReaderDropTests.swift` | Dropping files and panes on a real reader, using the fake drag in `StubDrag.swift` |
 | `Tests/TabGroupTests.swift` | Groups, split state, lazy restoration and migration |
 | `Tests/ZoomCalculatorTests.swift` | Page, width and spread calculations |

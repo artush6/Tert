@@ -3,7 +3,7 @@ import AppKit
 extension Reader {
     /// Window-wide keys and clicks: zoom shortcuts, Escape, hover reveal, choosing a pane.
     func handle(_ event: NSEvent) -> NSEvent? {
-        guard event.window === root.window else { return event }
+        guard let window = root.window, event.window === window else { return event }
         if event.type == .mouseMoved && immersive {
             hover(root.convert(event.locationInWindow, from: nil))
         }

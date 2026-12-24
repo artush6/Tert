@@ -30,8 +30,10 @@ indirect enum SplitArrangement: Equatable {
     // MARK: Changing
 
     /// Divides one pane in two. If all panes had equal shares, they still do afterwards.
-    func splitting(_ pane: Int, at edge: SplitEdge) -> SplitArrangement {
-        let divided = SplitArrangement.split(sideBySide: edge.sideBySide, fraction: 0.5, first: .pane, second: .pane)
+    /// The new half can already be divided itself.
+    func splitting(_ pane: Int, at edge: SplitEdge, adding new: SplitArrangement = .pane) -> SplitArrangement {
+        let divided = SplitArrangement.split(sideBySide: edge.sideBySide, fraction: 0.5,
+                                             first: edge.isFirst ? new : .pane, second: edge.isFirst ? .pane : new)
         let result = replacing(pane, with: divided)
         return self == evened() ? result.evened() : result
     }

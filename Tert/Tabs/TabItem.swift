@@ -2,7 +2,7 @@ import AppKit
 
 /// One clickable title. A split tab has a title for each pane, with thin dividers between them.
 struct TabItem {
-    let title: Button
+    let title: DragButton
     let close: Button
     let picker: Button?
     let separator: Surface?
@@ -20,7 +20,7 @@ struct TabItem {
         self.selected = selected
         active = selected && tab.active == side
 
-        let title = Button(nil, book.url.path)
+        let title = DragButton(nil, book.url.path)
         self.title = title
         title.bounces = false
         title.cornerRadius = 14
@@ -42,6 +42,11 @@ struct TabItem {
                 tab.active = side
                 reader?.select(tab)
             }
+        }
+        title.cargo = { .init(type: DropPayload.tabType, value: tab.id.uuidString, image: TabPreview.title(tab.name),
+                              imageAway: { TabPreview.window(tab) }) }
+        title.droppedAway = { [weak reader] point in
+            if let reader { reader.windows?.detach(tab, from: reader, at: point) }
         }
         title.context = { [weak reader] in reader?.tabMenu(tab) ?? NSMenu() }
         close = Button(nil, split ? "Close This Pane" : "Close " + book.name) { [weak reader] in

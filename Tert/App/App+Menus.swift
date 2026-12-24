@@ -1,6 +1,6 @@
 import AppKit
 
-/// The menu bar. Every command calls into the reader; shortcuts are listed in the README.
+/// The menu bar. Every command calls into the front window's reader; shortcuts are listed in the README.
 extension App {
     func menus() {
         let bar = NSMenu()
@@ -17,7 +17,10 @@ extension App {
         app.addItem(withTitle: "Hide Tert", action: #selector(NSApp.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Quit Tert", action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
         let file = menu("File")
-        let r = reader
+        // Looked up on each use, so a command acts on the window in front.
+        var r: Reader { windows.current!.reader }
+        var window: NSWindow { windows.current!.window }
+        file.option("New Window","n",[.command,.shift]) { self.windows.openEmpty() }
         file.option("Open…","o") { r.choose() }
         file.option("Open in New Tab…","t") { r.choose() }
         file.option("Open in Split…","o",[.shift,.command]) { r.choose(placement: .split(.right)) }
@@ -27,8 +30,8 @@ extension App {
             r.welcome.reload()
         }
         file.addItem(.separator())
-        file.option("Close Tab","w") { if let tab = r.tab { r.close(tab) } else { self.window.performClose(nil) } }
-        file.option("Close Window","w",[.command,.shift]) { self.window.performClose(nil) }
+        file.option("Close Tab","w") { if let tab = r.tab { r.close(tab) } else { window.performClose(nil) } }
+        file.option("Close Window","w",[.command,.shift]) { window.performClose(nil) }
         let edit = menu("Edit")
         for (title,key,sel) in [("Cut","x","cut:"),("Copy","c","copy:"),("Paste","v","paste:"),("Select All","a","selectAll:")] {
             edit.addItem(withTitle: title, action: Selector(sel), keyEquivalent: key)
@@ -40,7 +43,7 @@ extension App {
         let view = menu("View")
         view.option("Toggle Thumbnails","1",[.command,.option]) { r.toggleThumbs() }
         view.option("Toggle Focus","f",[.command,.shift]) { r.toggleFocus() }
-        view.option("Toggle Full Screen","f",[.command,.control]) { self.window.toggleFullScreen(nil) }
+        view.option("Toggle Full Screen","f",[.command,.control]) { window.toggleFullScreen(nil) }
         view.addItem(.separator())
         view.option("Zoom In","=") { r.zoom(1) }
         view.option("Zoom Out","-") { r.zoom(-1) }
@@ -64,6 +67,7 @@ extension App {
         win.option("Split Below") { r.addPane(at: .bottom) }
         win.option("Switch Pane","`",[.control]) { r.activateNextPane() }
         win.addItem(.separator())
+        win.option("Move Tab to New Window") { if let tab = r.tab { self.windows.detach(tab, from: r) } }
         win.option("Next Tab","\t",.control) { r.cycle(1) }
         win.option("Previous Tab","\t",[.control,.shift]) { r.cycle(-1) }
         win.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")

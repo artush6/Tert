@@ -1,7 +1,7 @@
 import Foundation
 
 /// The first group holds ordinary tabs. Each named group has its own tab order
-/// and selection. All groups share the reader's two live PDF views.
+/// and selection. All groups of a window share its live PDF views.
 final class TabGroup {
     var name: String?
     var tabs: [Tab] = []
@@ -18,6 +18,7 @@ final class TabGroup {
         let count = tabs.count + unopened.count
         return count == 1 ? "1 Tab" : "\(count) Tabs"
     }
+    var isEmpty: Bool { tabs.isEmpty && (pending?["tabs"] as? [Any] ?? []).isEmpty }
     var title: String { name ?? tabCount }
     var selection: Tab? {
         if let selected, tabs.contains(where: { $0 === selected }) { return selected }

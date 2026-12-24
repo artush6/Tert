@@ -40,9 +40,14 @@ extension Reader {
             guard let pane else { return }
             reader.paneMenu(side).show(pane.controls.handle)
         }
-        controls.handle.content = { [weak self, weak pane] in
+        controls.handle.cargo = { [weak self, weak pane] in
             guard let self, let pane, let side = self.visiblePanes.firstIndex(of: pane) else { return nil }
-            return (side, pane.dragImage())
+            return .init(type: DropPayload.paneType, value: String(side), image: pane.dragImage())
+        }
+        controls.handle.droppedAway = { [weak self, weak pane] point in
+            guard let self, let pane, let side = self.visiblePanes.firstIndex(of: pane) else { return }
+            self.detachPane(side)
+            if let tab = self.tab { self.windows?.detach(tab, from: self, at: point) }
         }
     }
 

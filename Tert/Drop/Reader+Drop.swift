@@ -18,6 +18,7 @@ extension Reader {
             switch payload {
             case .files(let urls): self?.open(urls, placement: placement)
             case .pane(let side): self?.placePane(side, placement)
+            case .tab(let id): self?.placeTab(id, placement)
             }
         }
     }
@@ -33,9 +34,7 @@ extension Reader {
     }
 
     func dropTarget(at point: NSPoint, payload: DropPayload) -> DropTarget? {
-        guard let tab else {
-            return payload.fileCount > 0 ? welcomeTarget(fileCount: payload.fileCount) : nil
-        }
+        guard let tab else { return welcomeTarget(for: payload) }
         if !hiddenBars, !tabGroup.isHidden, point.y < header.frame.maxY {
             return tabStripTarget(at: point)
         }
@@ -44,25 +43,42 @@ extension Reader {
         let pages = split.frame
         let area = NSRect(x: pages.minX, y: headerBottom, width: pages.width, height: pages.maxY - headerBottom)
         let frames = visiblePanes.map { $0.convert($0.bounds, to: root) }
-        // Moving a pane doesn't add one, so it works in a full tab too.
-        var movedPane: Int?
-        if case .pane(let side) = payload { movedPane = side }
-        let map = DropMap(area: area, panes: frames, allowsSplitting: tab.canSplit || movedPane != nil,
+        let map = DropMap(area: area, panes: frames, allowsSplitting: canSplit(tab, with: payload),
                           opensTabs: payload.fileCount > 1)
-
-        guard let result = map.target(at: point) else {
-            // Files dropped on the sidebar still open. A pane has nothing to do there.
-            guard movedPane == nil else { return nil }
-            return target(.newTab(), frame: area, in: tab, payload: payload)
-        }
-        if let movedPane {
-            switch result.placement {
-            case .split(_, let side) where side == movedPane: return nil
-            case .replace(let side) where side == movedPane: return nil
-            default: break
-            }
-        }
+        // Beside the pages, over the thumbnails, a drop opens a tab.
+        let result = map.target(at: point) ?? (.newTab(), area)
+        guard isUseful(result.placement, for: payload, in: tab) else { return nil }
         return target(result.placement, frame: result.frame, in: tab, payload: payload)
+    }
+
+    private func canSplit(_ tab: Tab, with payload: DropPayload) -> Bool {
+        switch payload {
+        case .files: return tab.canSplit
+        // Moving a pane doesn't add one, so it works in a full tab too.
+        case .pane: return true
+        case .tab(let id):
+            guard let dragged = findTab(id)?.tab else { return false }
+            // A tab dropped on its own page adds one more view of it.
+            let added = dragged === tab ? 1 : dragged.views.count
+            return tab.views.count + added <= SplitArrangement.maximumPanes
+        }
+    }
+
+    /// False where a drop would change nothing, or would have to close something.
+    private func isUseful(_ placement: FilePlacement, for payload: DropPayload, in tab: Tab) -> Bool {
+        switch (payload, placement) {
+        case (.files, _): return true
+        case (.pane(let moved), .split(_, let side)): return side != moved
+        case (.pane(let moved), .replace(let side)): return side != moved
+        // On the tab strip a pane becomes a tab. The strip is handled before this.
+        case (.pane, .newTab): return false
+        case (.tab, .split): return true
+        case (.tab(let id), .replace):
+            guard let dragged = findTab(id)?.tab else { return false }
+            return dragged !== tab && !dragged.isSplit
+        // Within its own window the tab is already there.
+        case (.tab(let id), .newTab): return findTab(id).map { $0.owner !== self } ?? false
+        }
     }
 
     private func target(_ placement: FilePlacement, frame: NSRect, in tab: Tab, payload: DropPayload) -> DropTarget {
@@ -70,13 +86,19 @@ extension Reader {
                    hint: hint(for: placement, in: tab, payload: payload))
     }
 
-    private func welcomeTarget(fileCount: Int) -> DropTarget {
+    private func welcomeTarget(for payload: DropPayload) -> DropTarget? {
+        if case .pane = payload { return nil }
         // The empty welcome screen already has a drop area with its own text.
         if !welcome.empty.isHidden {
             let zone = welcome.empty.convert(welcome.empty.bounds, to: root)
             return DropTarget(placement: .newTab(), frame: zone.inset(-6, -6), radius: 28, hint: nil)
         }
-        let title = fileCount == 1 ? "Open" : "Open \(fileCount) Files"
+        let title: String
+        switch payload.fileCount {
+        case 0: title = "Move Tab Here"
+        case 1: title = "Open"
+        default: title = "Open \(payload.fileCount) Files"
+        }
         return DropTarget(placement: .newTab(), frame: root.bounds.inset(10, 10), radius: 16,
                           hint: .init(title: title, symbol: "arrow.down.doc"))
     }
@@ -92,6 +114,7 @@ extension Reader {
         if case .pane = payload { isPane = true }
         switch placement {
         case .newTab:
+            if case .tab = payload { return .init(title: "Move Tab Here", symbol: "plus.square.on.square") }
             let count = payload.fileCount
             let title = count == 1 ? "Open in New Tab" : "Open \(count) Files in Tabs"
             return .init(title: title, symbol: "plus.square.on.square")
@@ -105,7 +128,8 @@ extension Reader {
             }
         case .replace(let side):
             let name = tab.views[side].book.name
-            return isPane ? .init(title: "Swap with “\(name)”", symbol: "arrow.left.arrow.right")
+            // Files take the document's place. Panes and tabs trade places with it.
+            return payload.fileCount == 0 ? .init(title: "Swap with “\(name)”", symbol: "arrow.left.arrow.right")
                 : .init(title: "Replace “\(name)”", symbol: "arrow.triangle.2.circlepath")
         }
     }

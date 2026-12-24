@@ -122,8 +122,9 @@ final class ReaderDropTests: XCTestCase {
 
     private func dragPane(_ side: Int, to point: NSPoint) -> NSDragOperation {
         let drag = StubDrag([], window: window)
-        drag.draggingPasteboard.declareTypes([PaneHandle.pasteboardType], owner: nil)
-        drag.draggingPasteboard.setString(String(side), forType: PaneHandle.pasteboardType)
+        drag.draggingPasteboard.declareTypes([DropPayload.paneType], owner: nil)
+        drag.draggingSource = reader.panes[side]
+        drag.draggingPasteboard.setString(String(side), forType: DropPayload.paneType)
         drag.draggingLocation = reader.root.convert(point, to: nil)
         let operation = reader.drop.draggingEntered(drag)
         if operation != [] { _ = reader.drop.performDragOperation(drag) }

@@ -101,3 +101,13 @@ Opening a file can also happen automatically during session restore. Even with s
 ### 19. Save our own reading position, not PDFKit's (2026-12-24)
 **Why:** Pages crept up about 20 points on every tab switch, and could end up under the header after a split. PDFKit's `currentDestination` measures from the bottom content inset and `go(to:)` from the top one, so saving with one and restoring with the other moves the page. Resizing the window moved the page as well. `ReaderPDF.spot` records the point just below the header and `restore(_:)` puts it back there.
 **Don't undo by mistake:** Going back to `currentDestination` looks simpler and brings the drift back. `Tests/ReadingPositionTests.swift` covers it.
+
+### 20. Each window has its own reader (2026-12-24)
+**Why:** The owner wanted to drag a tab out into a new window. Tert was built around one `Reader`, which holds tabs, groups, panes and controls. Giving every window its own keeps that code as it was. `ReaderWindows` is the only place that knows about several of them.
+**How it behaves:** Named groups belong to a window. Closing one of several windows moves its named groups to another, since people name groups to keep them, and closes its ordinary tabs like a browser does. A window whose last tab was dragged elsewhere closes. Dragging out the only tab moves the window, because a new one would look the same.
+**Stored data:** The first window keeps the original top-level session keys, so older versions still open it. The others are in `windows`.
+**Cost:** Two windows can hold groups with the same name until one closes; the moved group then gets a number.
+**Reconsider if:** People expect one list of groups across windows. Then move groups out of `Reader` into `ReaderWindows`.
+
+### 21. Dropping a tab never closes a document (2026-12-24)
+**Why:** Dropping a file on a pane in a split replaces its document, which can be reopened. Dropping a tab there trades places instead, because a tab carries its reading position and replacing would lose one of the two. For the same reason a split tab can't be dropped on the middle of a pane, and the middle of a tab's own window does nothing.

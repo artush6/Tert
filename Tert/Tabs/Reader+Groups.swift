@@ -52,6 +52,23 @@ extension Reader {
         refreshGroupTitle()
     }
 
+    /// Takes over groups from another window. Names stay unique, because the session finds
+    /// the current group by name.
+    func adopt(_ groups: [TabGroup]) {
+        for group in groups {
+            let name = group.name ?? ""
+            var unique = name
+            var number = 2
+            while namedGroups.contains(where: { $0.title.localizedCaseInsensitiveCompare(unique) == .orderedSame }) {
+                unique = "\(name) \(number)"
+                number += 1
+            }
+            group.name = unique
+            namedGroups.append(group)
+        }
+        refreshGroupTitle()
+    }
+
     func setUpGroups() {
         groupButton.setIcon("chevron.down", size: 11, weight: .medium)
         welcome.groupButton.setIcon("chevron.down", size: 10, weight: .medium)
