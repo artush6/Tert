@@ -31,11 +31,11 @@ final class TabStyleCard: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let card = NSRect(x: 1, y: 1, width: bounds.width - 2, height: bounds.height - 44)
-        let shape = NSBezierPath(roundedRect: card, xRadius: 12, yRadius: 12)
+        let shape = NSBezierPath(roundedRect: card, xRadius: Shape.cornerLimit, yRadius: Shape.cornerLimit)
         NSColor.canvas.setFill()
         shape.fill()
-        (chosen ? NSColor.ink : NSColor.hairline).setStroke()
-        shape.lineWidth = chosen ? 2 : 1
+        (chosen ? NSColor.ink : NSColor.outline).setStroke()
+        shape.lineWidth = chosen ? 1.5 : 1
         shape.stroke()
 
         // A miniature header: traffic lights, navigation group, tabs, view group.
@@ -44,25 +44,34 @@ final class TabStyleCard: NSView {
             NSColor.ink(0.18, 0.3).setFill()
             NSBezierPath(ovalIn: NSRect(x: card.minX + 12 + CGFloat(i) * 8, y: y + 5, width: 6, height: 6)).fill()
         }
-        let glass = NSColor.ink(0.08, 0.14)
-        func capsule(_ r: NSRect, _ color: NSColor) {
+        func capsule(_ rect: NSRect, _ color: NSColor) {
             color.setFill()
-            NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2).fill()
+            NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
         }
-        let nav = NSRect(x: card.minX + 40, y: y, width: 26, height: h)
-        let tools = NSRect(x: card.maxX - 12 - 40, y: y, width: 40, height: h)
-        capsule(nav, glass)
-        capsule(tools, glass)
-        let start = nav.maxX + 5
-        let end = style == .wide ? tools.minX - 5 : start + 50
-        capsule(NSRect(x: start, y: y, width: end - start, height: h), glass)
-        let tabWidth = style == .wide ? (end - start - 16) / 2 : 19
-        capsule(NSRect(x: start + 3, y: y + 3, width: tabWidth, height: h - 6), NSColor.ink(0.12, 0.2))
-        capsule(NSRect(x: start + 5 + tabWidth, y: y + 3, width: tabWidth, height: h - 6), NSColor.ink(0.04, 0.06))
+        func dots(from start: CGFloat, count: Int) {
+            for index in 0..<count {
+                capsule(NSRect(x: start + CGFloat(index) * 10, y: y + 5, width: 6, height: 6), .ink(0.3, 0.4))
+            }
+        }
+        let navigation = card.minX + 44
+        let actions = card.maxX - 12 - 26
+        dots(from: navigation, count: 2)
+        dots(from: actions, count: 3)
 
-        // A page below the header.
+        // The selected tab, and the title of another one.
+        let start = navigation + 22
+        let tabWidth = style == .wide ? (actions - 8 - start) / 2 : 30
+        capsule(NSRect(x: start, y: y, width: tabWidth, height: h), .tabFill)
+        for index in 0..<2 {
+            let title = NSRect(x: start + CGFloat(index) * tabWidth + 7, y: y + 6, width: 16, height: 4)
+            capsule(title, .ink(index == 0 ? 0.6 : 0.22, index == 0 ? 0.7 : 0.3))
+        }
+
+        // A page below the header, with the thin edge it has in the reader.
+        let page = NSRect(x: card.midX - 34, y: y + h + 10, width: 68, height: card.maxY - 1 - (y + h + 10))
         NSColor.white.setFill()
-        let page = NSRect(x: card.midX - 34, y: y + h + 10, width: 68, height: card.maxY - (y + h + 10))
-        NSBezierPath(rect: page).fill()
+        page.fill()
+        NSColor.pageEdge.setFill()
+        page.frame()
     }
 }

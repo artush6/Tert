@@ -67,7 +67,6 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
     private func setFull(_ full: Bool) {
         reader.full = full
-        reader.hovering = false
-        reader.sync()
+        reader.changeImmersion()
     }
 }

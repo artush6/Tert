@@ -34,7 +34,7 @@ extension Reader {
     }
 
     func dropTarget(at point: NSPoint, payload: DropPayload) -> DropTarget? {
-        guard let tab else { return welcomeTarget(for: payload) }
+        guard let tab else { return libraryTarget(for: payload) }
         if !hiddenBars, !tabGroup.isHidden, point.y < header.frame.maxY {
             return tabStripTarget(at: point)
         }
@@ -86,13 +86,8 @@ extension Reader {
                    hint: hint(for: placement, in: tab, payload: payload))
     }
 
-    private func welcomeTarget(for payload: DropPayload) -> DropTarget? {
+    private func libraryTarget(for payload: DropPayload) -> DropTarget? {
         if case .pane = payload { return nil }
-        // The empty welcome screen already has a drop area with its own text.
-        if !welcome.empty.isHidden {
-            let zone = welcome.empty.convert(welcome.empty.bounds, to: root)
-            return DropTarget(placement: .newTab(), frame: zone.inset(-6, -6), radius: 28, hint: nil)
-        }
         let title: String
         switch payload.fileCount {
         case 0: title = "Move Tab Here"

@@ -11,6 +11,13 @@ final class TabGroupTests: XCTestCase {
         return reader
     }
 
+    /// The rows of the group menu, opened the way a click does.
+    private func rows(in reader: Reader) -> [MenuRow] {
+        reader.closeMenu()
+        reader.groupButton.invoke()
+        return reader.openMenu?.panel.items.subviews.compactMap { $0 as? MenuRow } ?? []
+    }
+
     private func openSample(_ reader: Reader) throws -> Tab {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "First Pages", withExtension: "pdf"))
         let tab = Tab(try Importer.load(url))
@@ -35,7 +42,7 @@ final class TabGroupTests: XCTestCase {
         let zoom = reader.pdf.scaleFactor
         let second = try openSample(reader)
         reader.select(first)
-        XCTAssertTrue(reader.groupMenu().items.contains { $0.title == "New Tab Group with 2 Tabs…" })
+        XCTAssertTrue(rows(in: reader).contains { $0.accessibilityLabel() == "Group These Tabs" })
 
         reader.createGroup(named: "Study", withCurrentTabs: true)
         let study = reader.currentGroup
@@ -43,19 +50,36 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(study.tabs.count, 2)
         reader.createGroup(named: "Empty", withCurrentTabs: false)
         XCTAssertNil(reader.tab)
-        XCTAssertFalse(reader.welcome.isHidden)
-        XCTAssertTrue(reader.welcome.back.isHidden)
-        XCTAssertEqual(reader.welcome.groupButton.title, "Empty")
-        XCTAssertEqual(reader.welcome.title.font, NSFont.systemFont(ofSize: 32, weight: .semibold))
+        XCTAssertFalse(reader.library.isHidden)
+        XCTAssertEqual(reader.groupButton.title, "Empty")
 
-        let option = try XCTUnwrap(reader.groupMenu().items.first { $0.title == "Study" } as? Command)
-        option.invoke()
+        let row = try XCTUnwrap(rows(in: reader).first { $0.accessibilityLabel() == "Study" })
+        row.invoke()
+        XCTAssertNil(reader.openMenu, "A choice closes the menu")
         XCTAssertTrue(reader.tab === first)
         XCTAssertEqual(reader.tab?.active, 1)
         XCTAssertEqual(reader.panes[1].pageIndex, 2)
         XCTAssertEqual(reader.pdf.scaleFactor, zoom, accuracy: 0.001)
         XCTAssertTrue(reader.tabs.last === second)
         XCTAssertEqual(reader.panes.count, 2)
+    }
+
+    func testNamingAGroupInTheMenuRefusesATakenName() throws {
+        let reader = reader()
+        _ = try openSample(reader)
+        reader.createGroup(named: "Study", withCurrentTabs: false)
+        try XCTUnwrap(rows(in: reader).first { $0.accessibilityLabel() == "New Group" }).invoke()
+        let field = try XCTUnwrap(reader.openMenu?.panel.field)
+        field.input.stringValue = "  study "
+        field.submit()
+        XCTAssertEqual(reader.namedGroups.count, 1)
+        let again = try XCTUnwrap(reader.openMenu?.panel.field, "The menu stays open to change the name")
+        XCTAssertEqual(again.input.stringValue, "study")
+        again.input.stringValue = "Work"
+        again.submit()
+        XCTAssertNil(reader.openMenu)
+        XCTAssertEqual(reader.namedGroups.map(\.name), ["Study", "Work"])
+        XCTAssertEqual(reader.currentGroup.name, "Work")
     }
 
     func testMoveAndUngroupKeepTheSameTabs() throws {
@@ -68,7 +92,7 @@ final class TabGroupTests: XCTestCase {
         reader.moveTab(first, to: work)
         XCTAssertNil(reader.tab)
         XCTAssertTrue(reader.tabs.isEmpty)
-        reader.welcome.back.invoke()
+        reader.leaveLibrary()
         XCTAssertNil(reader.tab)
         reader.switchGroup(to: work)
         XCTAssertTrue(reader.tab === first)
@@ -100,7 +124,7 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(restored.split.arrangement, .rows(2))
         XCTAssertEqual(restored.pdf.scaleFactor, scale, accuracy: 0.001)
         XCTAssertTrue(restored.ordinaryTabs.tabs.isEmpty)
-        XCTAssertEqual(restored.ordinaryTabs.tabCount, "1 Tab")
+        XCTAssertEqual(restored.ordinaryTabs.count, 1)
         defaults.set(restored.sessionRecord(), forKey: "session")
 
         let next = reader()

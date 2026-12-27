@@ -19,7 +19,18 @@ enum ReadingLayout: String, CaseIterable {
     }
     /// Pages shown next to each other.
     var columns: CGFloat { [.spread, .book, .pairs].contains(self) ? 2 : 1 }
-    /// The SF Symbol for the layout button and menu.
+    /// For the small tiles of the layout menu. The raw values are stored and stay as they are.
+    var shortTitle: String {
+        switch self {
+        case .vertical: return "Scroll Down"
+        case .horizontal: return "Scroll Across"
+        case .page: return "Single Page"
+        case .spread: return "Two Pages"
+        case .book: return "Book"
+        case .pairs: return "Two, Scrolling"
+        }
+    }
+    /// The SF Symbol for the layout button and the menu bar.
     var symbol: String {
         switch self {
         case .vertical: return "arrow.up.and.down.text.horizontal"

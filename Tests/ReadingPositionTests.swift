@@ -55,13 +55,20 @@ final class ReadingPositionTests: XCTestCase {
     }
 
     func testMovingTheDividerKeepsThePage() throws {
-        let reader = try makeReader()
-        reader.pdf.go(to: try XCTUnwrap(reader.pdf.document?.page(at: 2)))
+        // Next to the side bar the panes get so narrow that the zoom changes a lot.
+        for sidebar in [false, true] { try checkDivider(sidebar: sidebar) }
+    }
+
+    private func checkDivider(sidebar: Bool) throws {
+        let reader = try makeReader(sidebar: sidebar)
+        // The last two pages fit together in the narrowest pane, so page 3 couldn't reach the top there.
+        let page = sidebar ? 1 : 2
+        reader.pdf.go(to: try XCTUnwrap(reader.pdf.document?.page(at: page)))
         reader.addPane(at: .right)
         for fraction in [0.3, 0.7, 0.5] {
             reader.arrange(.split(sideBySide: true, fraction: fraction, first: .pane, second: .pane))
             for pane in reader.visiblePanes {
-                XCTAssertEqual(try pageTop(2, in: pane), pane.insets.top + 12, accuracy: 12, "\(fraction)")
+                XCTAssertEqual(try pageTop(page, in: pane), pane.insets.top + 12, accuracy: 12, "\(fraction)")
             }
         }
     }
@@ -81,8 +88,9 @@ final class ReadingPositionTests: XCTestCase {
         }
     }
 
-    private func makeReader() throws -> Reader {
+    private func makeReader(sidebar: Bool = false) throws -> Reader {
         let reader = Reader()
+        reader.wantsSidebar = sidebar
         // The title bar overlaps the pages here, as in the app: PDFKit's error depends on it.
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 760),
                               styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)

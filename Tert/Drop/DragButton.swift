@@ -27,8 +27,8 @@ final class DragButton: Button, NSDraggingSource {
 
     // NSButton would run its own tracking loop and never report a drag.
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
+        if event.modifierFlags.contains(.control), let context {
+            context(event.locationInWindow)
             return
         }
         start = event.locationInWindow

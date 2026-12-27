@@ -1,48 +1,68 @@
 import AppKit
 import PDFKit
 
-/// The controls around the pages: thumbnails, focus mode, hover reveal, find and zoom.
+/// The controls around the pages: side bar, focus mode, hover reveal, find and zoom.
 extension Reader {
-    func toggleThumbs() {
+    func toggleSidebar() {
         guard tab != nil else { return }
-        let show = focused || !thumbnails
-        thumbnails = show
+        let show = !isSidebarOpen
         focused = false
-        if show {
-            sidebarClosing = false
-            if sidebar.isHidden {
-                sidebar.isHidden = false
-                sidebar.alphaValue = 0
-                sidebar.frame.origin.x = -sidebar.frame.width - 16
-            }
-            sync(animated: true)
-        } else {
-            sidebarClosing = true
-            sync(animated: true)
-            DispatchQueue.main.asyncAfter(deadline: .now() + Motion.standard) { [weak self] in
-                guard let self, self.sidebarClosing else { return }
-                self.sidebarClosing = false
-                self.sidebar.isHidden = !self.thumbnails || self.focused || self.tab == nil
-                self.attachSidebar()
-            }
+        setSidebar(open: show)
+        if show { prepareSidebar() }
+        sync(animated: true)
+    }
+
+    /// Puts a hidden side bar just outside the window, so it can slide in.
+    private func prepareSidebar() {
+        guard sidebar.isHidden else { return }
+        sidebar.frame.origin.x = -sidebar.frame.width
+        sidebar.isHidden = false
+    }
+
+    /// The window's own buttons leave with the header.
+    func showWindowButtons(_ visible: Bool, animated: Bool) {
+        for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = root.window?.standardWindowButton(type) else { continue }
+            if animated { button.transition(to: visible ? 1 : 0, duration: Motion.move) } else { button.alphaValue = visible ? 1 : 0 }
         }
     }
 
     func toggleFocus() {
         guard tab != nil else { return }
+        closeMenu()
         focused.toggle()
-        hovering = false
-        searchBar.isHidden = true
-        sync(animated: true)
-        root.window?.makeFirstResponder(pdf)
+        changeImmersion()
     }
 
-    /// In focus mode and full screen, the pointer near the top or bottom edge reveals the controls.
+    /// The header, the side bar and the page tools leave or return together.
+    func changeImmersion() {
+        hovering = false
+        isNearPageControl = false
+        isNearPageMarks = false
+        if finding {
+            isClosingSearch = true
+            searchBar.disappear { [weak self] in self?.hideSearch() }
+        }
+        if isSidebarOpen { prepareSidebar() }
+        sync(animated: true)
+        showPageTools(duration: Motion.move)
+        if tab != nil { root.window?.makeFirstResponder(pdf) }
+    }
+
+    private func hideSearch() {
+        searchBar.isHidden = true
+        searchBar.alphaValue = 1
+        isClosingSearch = false
+        findButton.selected = false
+    }
+
+    /// In focus mode and full screen, the pointer at the top edge brings the header back, and
+    /// the page control and marks show when it comes near them.
     func hover(_ point: NSPoint) {
         guard immersive else { return }
+        hoverPageTools(point)
         let reveal: CGFloat = full ? 40 : 24
-        let near = point.y < (hovering ? reveal + 64 : reveal) ||
-            point.y > root.bounds.height - (hovering ? 80 : 36)
+        let near = point.y < (hovering ? reveal + 64 : reveal)
         if near {
             hideTask?.cancel()
             hideTask = nil
@@ -51,10 +71,10 @@ extension Reader {
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
                 self.hideTask = nil
-                if self.immersive && self.number.currentEditor() == nil { self.setHover(false) }
+                if self.immersive && self.openMenu == nil { self.setHover(false) }
             }
             hideTask = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Motion.patience, execute: work)
         }
     }
     func setHover(_ visible: Bool) {
@@ -64,14 +84,21 @@ extension Reader {
     }
 
     func toggleFind() {
-        guard tab != nil else { return }
-        searchBar.isHidden.toggle()
-        sync()
+        guard tab != nil else { return library.search.setOpen(true) }
         if finding {
-            searchBar.appear(scale: 0.96, duration: Motion.quick)
-            search.selectText(nil)
-        } else {
+            isClosingSearch = true
+            searchBar.disappear { [weak self] in
+                // Opened again before it was gone.
+                if self?.isClosingSearch == true { self?.hideSearch() }
+            }
+            sync()
             root.window?.makeFirstResponder(pdf)
+        } else {
+            isClosingSearch = false
+            searchBar.isHidden = false
+            sync()
+            searchBar.appear()
+            search.selectText(nil)
         }
     }
     @objc func submitSearch() { if !search.stringValue.isEmpty { find() } }

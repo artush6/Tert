@@ -1,8 +1,10 @@
 import AppKit
 
-/// The soft fade under the floating header: the canvas color dissolving into the pages,
-/// so text scrolling under the glass controls stays quiet. It never takes clicks.
+/// The background of the header: solid behind the controls, then dissolving over a few points,
+/// so pages fade out as they scroll under it instead of being cut off. It never takes clicks.
 final class EdgeFade: NSView {
+    /// How far the fade reaches below the header.
+    static let reach: CGFloat = 12
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
     private let gradient = CAGradientLayer()
@@ -20,16 +22,16 @@ final class EdgeFade: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         gradient.frame = bounds
+        let solid = max(0, bounds.height - Self.reach) / max(1, bounds.height)
+        gradient.locations = [0, NSNumber(value: Double(solid)), 1]
         CATransaction.commit()
     }
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let color = NSColor.canvas
-            gradient.colors = [color.withAlphaComponent(0.88).cgColor, color.withAlphaComponent(0.5).cgColor,
-                               color.withAlphaComponent(0).cgColor]
+            gradient.colors = [color.cgColor, color.cgColor, color.withAlphaComponent(0).cgColor]
         }
-        gradient.locations = [0, 0.5, 1]
-        // Layers are not flipped: start at the top edge (y = 1) and fade downward.
+        // A flipped view's layer starts at the top edge, so the fade runs from 0 to 1.
         gradient.startPoint = CGPoint(x: 0.5, y: isFlipped ? 0 : 1)
         gradient.endPoint = CGPoint(x: 0.5, y: isFlipped ? 1 : 0)
     }

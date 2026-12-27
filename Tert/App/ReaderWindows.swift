@@ -3,6 +3,8 @@ import AppKit
 /// Every open window. Opens and closes them, moves tabs out into new ones and saves them all.
 final class ReaderWindows {
     private(set) var all: [ReaderWindow] = []
+    /// The named tab groups, the same in every window.
+    let groups = TabGroups()
     private weak var lastActive: ReaderWindow?
 
     /// The window that menus and files from Finder act on.
@@ -13,6 +15,7 @@ final class ReaderWindows {
     func add(frame: NSRect? = nil) -> ReaderWindow {
         let added = ReaderWindow()
         added.reader.windows = self
+        added.reader.sharedGroups = groups
         added.activated = { [weak self, weak added] in self?.lastActive = added }
         added.closing = { [weak self, weak added] in
             if let added { self?.remove(added) }
@@ -27,15 +30,16 @@ final class ReaderWindows {
         add(frame: frame).window.makeKeyAndOrderFront(nil)
     }
 
-    /// Closing a window closes its ordinary tabs. Named groups move to a window that stays.
+    /// The window that has a group on screen.
+    func window(showing group: TabGroup) -> ReaderWindow? { all.first { $0.reader.currentGroup === group } }
+
+    /// Closing a window closes its ordinary tabs. Named groups stay available in the others.
     /// The last window is kept, because quitting still has to save its tabs.
     private func remove(_ closed: ReaderWindow) {
         guard all.count > 1 else { return }
         all.removeAll { $0 === closed }
         guard let heir = current else { return }
         closed.reader.save()
-        heir.reader.adopt(closed.reader.namedGroups)
-        closed.reader.namedGroups = []
         if closed.remembersFrame { heir.takeOverFrame(from: closed) }
     }
 
@@ -85,13 +89,16 @@ final class ReaderWindows {
     // MARK: Session
 
     /// The first window keeps the original top-level keys, so older versions can still read
-    /// them. The other windows are in their own list.
+    /// them, and the groups. The other windows are in their own list.
     func saveSession(to defaults: UserDefaults = .standard) {
         let filled = all.filter { !$0.reader.isEmpty }
         guard let first = filled.first ?? all.first else { return }
+        // Groups are stored once, with the reading positions of whichever window shows them.
+        all.forEach { $0.reader.save() }
         var session = first.reader.sessionRecord()
         session["windows"] = filled.dropFirst().map { item in
             var record = item.reader.sessionRecord()
+            record["groups"] = nil
             record["frame"] = item.window.frameDescriptor
             return record
         }
@@ -111,7 +118,7 @@ final class ReaderWindows {
         for record in session["windows"] as? [[String: Any]] ?? [] {
             guard reopen else {
                 // Named groups stay available even when tabs don't reopen.
-                first.reader.adopt(TabGroup.named(in: record))
+                _ = groups.add(savedIn: record)
                 continue
             }
             let other = add()

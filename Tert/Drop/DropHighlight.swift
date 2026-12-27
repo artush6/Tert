@@ -24,14 +24,8 @@ final class DropHighlight: NSView {
     /// Changes the corners at the same pace as the frame animation.
     func round(to radius: CGFloat, animated: Bool) {
         guard let layer, layer.cornerRadius != radius else { return }
-        if animated && !Motion.reduced {
-            let animation = CABasicAnimation(keyPath: "cornerRadius")
-            animation.fromValue = layer.presentation()?.cornerRadius ?? layer.cornerRadius
-            animation.toValue = radius
-            animation.duration = Motion.standard
-            animation.timingFunction = Motion.curve
-            layer.add(animation, forKey: "round")
-        }
+        let shown = layer.presentation()?.cornerRadius ?? layer.cornerRadius
+        if animated { Motion.animate(layer, "cornerRadius", from: shown, to: radius, duration: Motion.move) }
         layer.cornerRadius = radius
     }
 }

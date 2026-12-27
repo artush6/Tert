@@ -54,9 +54,9 @@ final class ReaderLayoutTests: XCTestCase {
         }
     }
 
-    func testTrailingControlsKeepTheirCentersAcrossTransitions() throws {
+    func testTrailingControlsKeepTheirPlacesAndShowOnlyIcons() throws {
         let (window, reader) = try makeWindow()
-        let buttons = [reader.findButton, reader.mode, reader.divide, reader.focus]
+        let buttons = [reader.mode, reader.divide, reader.findButton, reader.focus]
         reader.toggleSplit()
         let splitImage = try XCTUnwrap(reader.divide.image)
         for width in [900, 660, 1081, 1420, 773] {
@@ -65,12 +65,15 @@ final class ReaderLayoutTests: XCTestCase {
             let group = reader.viewGroup
             XCTAssertEqual(reader.header.bounds.width - group.frame.maxX, 16, accuracy: 0.01)
             XCTAssertTrue(reader.divide.image === splitImage, "Unchanged split state should keep the same symbol")
-            for (index, button) in buttons.enumerated() {
+            XCTAssertTrue(buttons.allSatisfy(\.title.isEmpty))
+            var end: CGFloat = 0
+            for button in buttons {
                 let frame = button.convert(button.bounds, to: group)
-                XCTAssertEqual(frame.midX, 22 + CGFloat(index) * 32, accuracy: 0.01)
+                XCTAssertGreaterThanOrEqual(frame.minX, end, "Buttons must not overlap")
                 XCTAssertEqual(frame.midY, group.bounds.midY, accuracy: 0.01)
                 XCTAssertTrue(group.bounds.contains(frame))
                 XCTAssertNotNil(button.image)
+                end = frame.maxX
             }
         }
     }
@@ -101,13 +104,16 @@ final class ReaderLayoutTests: XCTestCase {
             let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
             reader.activatePane(at: view.convert(center, to: nil))
         }
-        let controls = [reader.prev, reader.number, reader.next, reader.minus, reader.scale, reader.plus,
+        let controls = [reader.pageControl.previous, reader.pageControl.number, reader.pageControl.next, reader.pageControl.minus, reader.pageControl.scale, reader.pageControl.plus,
                         reader.groupButton, reader.divide, reader.mode, reader.focus]
         for sideBySide in [true, false] {
             reader.arrange(sideBySide ? .columns(2) : .rows(2))
             resize(window, width: sideBySide ? 1000 : 850)
             for index in [0, 1] {
                 click(reader.panes[index])
+                // The control sits in the active pane and opens under the pointer.
+                reader.root.layoutSubtreeIfNeeded()
+                reader.pageControl.setOpen(true, animated: false)
                 XCTAssertEqual(reader.tab?.active, index)
                 for control in controls {
                     click(control)
@@ -116,11 +122,11 @@ final class ReaderLayoutTests: XCTestCase {
                 let other = reader.panes[1 - index].view
                 let otherScale = other.scaleFactor
                 let original = reader.pdf.scaleFactor
-                let center = NSPoint(x: reader.plus.bounds.midX, y: reader.plus.bounds.midY)
+                let center = NSPoint(x: reader.pageControl.plus.bounds.midX, y: reader.pageControl.plus.bounds.midY)
                 let parent = try XCTUnwrap(reader.root.superview)
-                let target = reader.root.hitTest(reader.plus.convert(center, to: parent))
-                XCTAssertTrue(target === reader.plus)
-                reader.plus.performClick(nil)
+                let target = reader.root.hitTest(reader.pageControl.plus.convert(center, to: parent))
+                XCTAssertTrue(target === reader.pageControl.plus)
+                reader.pageControl.plus.performClick(nil)
                 XCTAssertGreaterThan(reader.pdf.scaleFactor, original)
                 XCTAssertEqual(other.scaleFactor, otherScale, accuracy: 0.001)
             }
@@ -131,7 +137,7 @@ final class ReaderLayoutTests: XCTestCase {
         let (window, reader) = try makeWindow()
         reader.toggleSplit()
         resize(window, width: 900)
-        let field = reader.number
+        let field = reader.pageControl.number
         let middle = NSPoint(x: field.bounds.midX, y: field.bounds.midY)
         reader.activatePane(at: field.convert(middle, to: nil))
         field.stringValue = "3"
@@ -139,7 +145,7 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertEqual(reader.panes[0].pageIndex, 0)
         XCTAssertEqual(reader.panes[1].pageIndex, 2)
 
-        let previous = reader.prev
+        let previous = reader.pageControl.previous
         let center = NSPoint(x: previous.bounds.midX, y: previous.bounds.midY)
         reader.activatePane(at: previous.convert(center, to: nil))
         previous.performClick(nil)

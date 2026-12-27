@@ -2,7 +2,7 @@
 
 Tert (Armenian *թերթ*, "sheet, leaf of paper") is a minimalist document reader for macOS. Open a PDF twice, keep a reference page in one pane, and scroll through the rest in the other. Add more panes when two aren't enough, up to six. Each pane has its own layout, zoom and scroll position.
 
-![Tert in its white theme, showing two pages of the same PDF side by side, with a thumbnail sidebar](Docs/reading.png)
+![Tert in its white theme, showing two pages of the same PDF side by side, with thumbnails in the side bar](Docs/reading.png)
 
 Built with Swift, AppKit and PDFKit. Tert runs on macOS 14 or later and requires no additional software. Typesetting LaTeX uses an optional local TeX installation.
 
@@ -16,20 +16,22 @@ cd Tert
 open Tert.xcodeproj
 ```
 
-Select the **Tert** scheme and **My Mac**, then press **⌘R**. Choose **Try a sample** and press **⌘D** to open the same document in both panes.
+Select the **Tert** scheme and **My Mac**, then press **⌘R**. Choose **Help → First Pages** and press **⌘D** to open the same document in both panes.
 
 ## Reading
 
-Choose **Open File**, drop files into the window, or reopen a recent item on the welcome screen. **Help → First Pages** opens a four-page sample. Click the grid button at the top left or press ⌘N to return to Recent Files. Switch between grid and list views or sort by name. Hover a file to pin it, or right-click it to open it beside your current tab. Recent files use macOS’s per-app history and native Quick Look previews. Pins are stored separately and stay until you unpin them. **File → Clear Recent Documents** clears the list.
+Drop files into the window, press ⌘O, or pick a document in the library. **Help → First Pages** opens a four-page sample.
+
+The **library** keeps every document you open, by its cover. Click the two-page mark at the top left or press ⌘N to get there, and Escape to go back. Choose **Recent**, **Pinned** or **Folders** at the top, or press ⌘F to find a document by name. Pin one with the bookmark on its cover. Right-click a cover to open it beside your last tab, show it in Finder or remove it from the library. **File → Clear Recent Documents** clears the list and keeps what is pinned. Your files are never touched.
 
 | Action | Shortcut |
 | --- | --- |
-| Welcome screen / return to open tabs | ⌘N / Esc |
+| Library / return to open tabs | ⌘N / Esc |
 | Open files in tabs | ⌘O |
 | Open another file in a split | ⇧⌘O |
 | Split the current document or keep the active pane | ⌘D |
 | Switch to the next pane | Control ` |
-| Toggle thumbnails | ⌥⌘1 |
+| Show or hide the side bar | ⌥⌘1 |
 | Settings | ⌘, |
 | Find / next / previous | ⌘F / ⌘G / ⇧⌘G |
 | Jump to a page | ⌘L |
@@ -39,11 +41,17 @@ Choose **Open File**, drop files into the window, or reopen a recent item on the
 | Close tab | ⌘W |
 | New window / close window | ⇧⌘N / ⇧⌘W |
 
-Click a pane or its title to target it. The underline marks the active one, and with three or more panes it also has an outline. The floating page and zoom controls act on that pane. Each pane has its own scroll position, layout and zoom. Use the small chevrons to replace a pane's document.
+The **side bar** shows the document's contents. If the file has none, Tert looks for headings in the text, and shows thumbnails when there aren't any. Click a chapter or page to go there, and drag the right edge to resize it. In narrow windows the side bar closes by itself.
 
-Right-click a tab title to duplicate, move, close other tabs or compare it with the current document. Scroll the tab strip or use the overflow menu when the bar fills up.
+The **page control** in the corner shows the page and zoom. Point at it for the buttons, or click the page number to type one. The short **marks** at the right edge stand for the same contents as in the side bar, or for pages when a document has none. Point at them for a list with a picture of each page, and click to go there.
 
-In focus mode or full screen, move the pointer near the top or bottom to reveal the controls. Escape exits focus. The header sits on the same line as the window buttons, and pages scroll underneath it. The header groups and the floating page and zoom controls use native Liquid Glass on macOS 26 and later, with a blurred material fallback. Animations follow the system's Reduce Motion setting. The layout button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also controls page spacing. Drag the sidebar's right edge or use the minus and plus buttons to resize thumbnails. The center button under the previews changes their spacing.
+Click a pane or its title to target it. The active one has the dark title in the tab, and the page control and marks move to it. Each pane has its own scroll position, layout and zoom.
+
+Right-click a tab title to show it beside the current document, duplicate it, move it to a group or a new window, or close the others. Scroll the tab strip or use the overflow menu when the bar fills up.
+
+In focus mode or full screen, move the pointer to the top edge to bring back the top bar, or near the corner or right edge for the page control and marks. Escape exits focus. Animations follow the system's Reduce Motion setting.
+
+The **Layout** button offers vertical scroll, horizontal scroll, single page, two pages, book with cover and continuous spreads. It also sets the space between pages. Click the zoom percentage to fit the page or its width.
 
 ## Splits
 
@@ -65,7 +73,7 @@ Drop files anywhere in the window. A preview shows where they will go before you
 | The left, right, top or bottom of a pane | A new pane on that side |
 | The middle of the page | A new tab |
 | The middle of a pane in a split | Replaces that pane's document |
-| The welcome screen | New tabs |
+| The library | New tabs |
 
 In focus mode and full screen, move to the top while dragging to reveal the tab bar. Several files dropped together open as tabs wherever they land. Once a tab has six panes, files can only replace a document or open as tabs.
 
@@ -87,15 +95,15 @@ Press Escape while dragging to cancel. A pane dragged out by its first button al
 
 **File → New Window** (⇧⌘N) opens an empty window. **Window → Move Tab to New Window** does the same as dragging a tab out. Menu commands and files from Finder go to the window in front.
 
-Each window has its own tabs and tab groups. Closing a window closes its ordinary tabs and moves its named groups to another open window. When you quit, Tert remembers every window with its tabs, size and position.
+Each window has its own tabs. Tab groups are the same in every window. Closing a window closes its ordinary tabs and keeps the groups. When you quit, Tert remembers every window with its tabs, size and position.
 
 ## Tab groups
 
-Click the chevron next to the sidebar icon or open **Tab Groups** on the welcome screen. Start an empty group or move all current tabs into a new one. Pick a group to return to its last selected tab. Right-click a title and choose **Move to Tab Group** to move just that tab, including every pane of a split.
+Click the group's name, or the arrow, next to the two-page mark. Start an empty group or put all current tabs into a new one. Pick a group to return to its last selected tab. If it is open in another window, that window comes forward. Right-click a title and choose **Move to Group** to move just that tab, including every pane of a split.
 
-The checkmark shows the current group. The first menu item holds ordinary tabs. **Rename Tab Group** changes the name. **Ungroup Tabs** returns the group's tabs to the ordinary list and removes the group. Files stay untouched.
+**Ungrouped** holds ordinary tabs. **Rename** changes a group's name. **Ungroup** returns its tabs to the ordinary list. Files stay untouched.
 
-Tert saves groups locally when you quit. On launch it loads the selected group first and waits to open the others until you choose them. With automatic reopening off, Tert starts on Welcome and named groups remain available.
+Tert saves groups locally when you quit. On launch it loads the selected group first and waits to open the others until you choose them. With automatic reopening off, Tert starts in the library and named groups remain available.
 
 ## Settings
 
@@ -105,7 +113,7 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 - **Reopen tabs from last time**: on by default. At launch Tert reopens the windows and tabs you had open when you quit, on the same pages, with the same layouts and splits. Files that were moved or deleted are skipped.
 - **Tab bar**: *Compact* sizes each tab to its title; *Wide* lets the tabs share the whole bar.
 - **Layout for new tabs**: the layout a newly opened document starts in.
-- **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The same choices are in the layout menu and under the thumbnails.
+- **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The space between pages is under the Layout button as well.
 
 ## File support
 
@@ -126,7 +134,7 @@ Previews update when Tert loads the file. After editing a project, close all vie
 
 ## Development
 
-The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding, moving or removing source files. Sources are organized by feature under `Tert/` (`Reader/`, `Tabs/`, `Splits/`, `Drop/`, `Welcome/`, `Settings/`, `Import/`, `Design/` and so on). [AGENTS.md](AGENTS.md) has the rules for changing the code, and `Docs/` explains the architecture, where everything lives, what is stored and why things were decided. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+The Xcode project is included. XcodeGen is only needed to regenerate it after changing `project.yml` or adding, moving or removing source files. Sources are organized by feature under `Tert/` (`Reader/`, `Sidebar/`, `Tabs/`, `Splits/`, `Drop/`, `Library/`, `Settings/`, `Import/`, `Design/` and so on). [AGENTS.md](AGENTS.md) has the rules for changing the code, and `Docs/` explains the architecture, where everything lives, what is stored and why things were decided. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 The icon and sample are checked in. The icon is an Icon Composer bundle (`Tert/Resources/TertIcon.icon`) with a white main version and a dark version for the macOS dark icon style. To regenerate its two images, concatenate `Tert/Brand/Emblem.swift` and `Tools/Icon.swift` into one Swift script and run it from the project root. Run `python3 Tools/guide.py` with ReportLab installed to regenerate the sample.
 

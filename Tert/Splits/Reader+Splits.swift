@@ -8,7 +8,12 @@ extension Reader {
 
     func setUpSplit() {
         split.rearranged = { [weak self] in self?.tab?.arrangement = $0 }
-        split.placed = { [weak self] in self?.applyInsets() }
+        split.placed = { [weak self] in
+            guard let self else { return }
+            self.applyInsets()
+            // A dragged divider moves them. The side bar's own slide takes them along.
+            if !self.isSliding { self.placePageTools(in: self.split.frame, below: self.immersive ? 0 : Self.barHeight) }
+        }
         preparePanes(2)
     }
 
@@ -19,6 +24,10 @@ extension Reader {
             for event in [Notification.Name.PDFViewPageChanged, .PDFViewScaleChanged] {
                 NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: event, object: pane.view)
             }
+            pane.view.scrolled = { [weak self, weak pane] in
+                if let self, pane === self.pane { self.followPages() }
+            }
+            pane.view.scrolledByHand = { [weak pane] in pane?.heldEntry = nil }
             connectControls(of: pane)
             panes.append(pane)
         }
@@ -38,7 +47,8 @@ extension Reader {
         controls.close.invoke = act { $0.closePane($1) }
         controls.handle.invoke = act { [weak pane] reader, side in
             guard let pane else { return }
-            reader.paneMenu(side).show(pane.controls.handle)
+            reader.save()
+            reader.toggleMenu(under: pane.controls.handle, width: 256) { [weak reader] in reader?.fillPaneMenu($0, side) }
         }
         controls.handle.cargo = { [weak self, weak pane] in
             guard let self, let pane, let side = self.visiblePanes.firstIndex(of: pane) else { return nil }
@@ -51,13 +61,9 @@ extension Reader {
         }
     }
 
-    /// Shows which pane is active and which ones can be managed.
+    /// In a split, the panes show their buttons.
     func refreshPanes() {
-        for (side, pane) in visiblePanes.enumerated() {
-            pane.isManaged = visiblePanes.count > 1
-            // With two panes the marker under the tab title is enough.
-            pane.isOutlined = visiblePanes.count > 2 && side == tab?.active
-        }
+        for pane in visiblePanes { pane.isManaged = visiblePanes.count > 1 }
     }
 
     func activateNextPane() {
@@ -70,6 +76,7 @@ extension Reader {
     private func change(_ edit: (Tab) -> Void) {
         guard let tab else { return }
         save()
+        Motion.crossfade(split)
         edit(tab)
         render()
     }
@@ -83,7 +90,6 @@ extension Reader {
             guard tab.views.indices.contains(target) else { return }
             tab.insert(position ?? tab.views[target], at: edge, of: target)
         }
-        pane.appear()
     }
 
     func closePane(_ side: Int) { change { $0.remove(side) } }

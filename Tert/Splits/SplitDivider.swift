@@ -19,7 +19,7 @@ final class SplitDivider: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        line.fill = .separatorColor
+        line.fill = .divider
         addSubview(line)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -36,7 +36,7 @@ final class SplitDivider: NSView {
         guard let divider else { return }
         let active = over || dragging
         let thickness: CGFloat = active ? 3 : SplitArrangement.dividerWidth
-        line.fill = active ? .dropEdge : .separatorColor
+        line.fade(to: active ? .dropEdge : .divider)
         line.frame = divider.sideBySide
             ? NSRect(x: (bounds.width - thickness) / 2, y: 0, width: thickness, height: bounds.height)
             : NSRect(x: 0, y: (bounds.height - thickness) / 2, width: bounds.width, height: thickness)

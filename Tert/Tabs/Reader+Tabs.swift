@@ -11,7 +11,12 @@ extension Reader {
     }
 
     func select(_ newTab: Tab?) {
-        if newTab !== tab { save() }
+        if newTab !== tab {
+            save()
+            closeMenu()
+            // Between two documents only the pages change. The library replaces everything.
+            if newTab == nil || tab == nil { Motion.crossfade(root) } else { Motion.crossfade(split, duration: Motion.hover) }
+        }
         if let newTab { currentGroup.selected = newTab }
         tab = newTab
         render()
@@ -37,6 +42,7 @@ extension Reader {
         updating = false
         attachSidebar()
         refresh()
+        refillMenu()
     }
 
     func close(_ item: Tab) {
@@ -57,55 +63,6 @@ extension Reader {
         select(tabs[(index+step+tabs.count) % tabs.count])
     }
 
-    func move(_ t: Tab, _ step: Int) {
-        guard let index = tabs.firstIndex(where: { $0 === t }), tabs.indices.contains(index+step) else { return }
-        tabs.swapAt(index,index+step)
-        updateTabs()
-    }
-
-    func tabMenu(_ t: Tab) -> NSMenu {
-        let m = NSMenu()
-        m.option(t === tab ? "Split This Document" : "Show Beside Current Tab", symbol: "rectangle.split.2x1") { [weak self] in
-            self?.addPane(t === self?.tab ? nil : t.views[t.active])
-        }
-        m.option("Duplicate Tab", symbol: "plus.square.on.square") { [weak self] in
-            self?.save()
-            let copy = Tab(t.views[0].book)
-            copy.views = t.views
-            copy.active = t.active
-            copy.arrangement = t.arrangement
-            self?.tabs.append(copy)
-            self?.select(copy)
-        }
-        addGroupDestinations(to: m, for: t)
-        if t !== tabs.first { m.option("Move Left", symbol: "arrow.left") { [weak self] in self?.move(t,-1) } }
-        if t !== tabs.last { m.option("Move Right", symbol: "arrow.right") { [weak self] in self?.move(t,1) } }
-        if let windows, !holdsOnly(t) {
-            m.option("Move to New Window", symbol: "macwindow.badge.plus") { [weak self] in
-                if let self { windows.detach(t, from: self) }
-            }
-        }
-        m.addItem(.separator())
-        m.option("Close Tab", symbol: "xmark") { [weak self] in self?.close(t) }
-        m.option("Close Other Tabs", symbol: "xmark.square") { [weak self] in self?.save(); self?.tabs = [t]; self?.select(t) }
-        return m
-    }
-
-    func modeMenu() {
-        let m = NSMenu()
-        for style in ReadingLayout.allCases {
-            m.option(style.rawValue, checked: pane.style == style, symbol: style.symbol) { [weak self] in self?.layout(style) }
-        }
-        m.addItem(.separator())
-        m.option("Fit Page", symbol: "arrow.down.right.and.arrow.up.left") { [weak self] in self?.zoom(0) }
-        m.option("Fit Width", symbol: "arrow.left.and.right") { [weak self] in self?.pane.fitWidth() }
-        let spacing = NSMenu()
-        for (title, value) in Preferences.pageGaps {
-            spacing.option(title, checked: value == Preferences.pageGap) { Preferences.pageGap = value }
-        }
-        m.addItem(withTitle:"Page Spacing",action:nil,keyEquivalent:"").submenu = spacing
-        m.show(mode)
-    }
     func layout(_ style: ReadingLayout) {
         guard let tab else { return }
         save()
@@ -115,16 +72,9 @@ extension Reader {
         state.index = pane.pageIndex
         state.zoom = nil
         tab.views[tab.active] = state
+        Motion.crossfade(pane)
         pane.display(state)
         refresh()
-    }
-    func scaleMenu() {
-        let m = NSMenu()
-        m.option("Fit Page", checked: pane.bestFit) { [weak self] in self?.zoom(0) }
-        m.option("Fit Width") { [weak self] in self?.pane.fitWidth() }
-        for pct in [50,75,100,125,150,200,300] {
-            m.option("\(pct)%") { [weak self] in self?.pane.bestFit = false; self?.pdf.scaleFactor = CGFloat(pct)/100; self?.pane.showScale() }
-        }
-        m.show(scale)
+        refillMenu()
     }
 }

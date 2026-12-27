@@ -1,6 +1,6 @@
 import AppKit
 
-/// The transparent strip across the top of the reader that holds the glass control groups.
+/// The transparent strip across the top of the reader that holds the header's controls.
 /// Its empty parts drag the window like a title bar, and scrolling over it scrolls the page below.
 final class HeaderBar: Surface {
     /// The view that should receive scrolling at a point in the bar.

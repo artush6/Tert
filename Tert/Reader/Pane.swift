@@ -8,6 +8,9 @@ final class Pane: Surface {
     var style = ReadingLayout.vertical
     var bestFit = true
     var fitScale: CGFloat = 0
+    /// The chapter that was clicked. Near the end of a document its heading can't reach the top
+    /// of the window, so it stays marked until the reader moves the pages by hand.
+    var heldEntry: ContentsEntry?
     /// Room for the floating controls. The reader sets this from the pane's frame.
     var insets = NSEdgeInsetsZero {
         didSet {
@@ -26,14 +29,13 @@ final class Pane: Surface {
     private var tracking: NSTrackingArea?
     /// In a split, the pane's buttons show under the pointer.
     var isManaged = false { didSet { if isManaged != oldValue { showControls() } } }
-    /// Marks the pane that the page and zoom controls act on.
-    var isOutlined = false { didSet { layer?.borderWidth = isOutlined ? 2 : 0 } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         view.backgroundColor = .canvas
         view.displaysPageBreaks = true
         setGap(Preferences.pageGap)
+        // Lifts the paper off the canvas, which is just as white. `ReaderPDF` adds a thin edge.
         view.pageShadowsEnabled = true
         view.displaysAsBook = false
         view.minScaleFactor = ZoomCalculator.minimum
@@ -41,9 +43,6 @@ final class Pane: Surface {
         addSubview(view)
         addSubview(badge)
         addSubview(controls)
-        // A layer's border draws above its subviews and, unlike a view, never takes clicks.
-        wantsLayer = true
-        layer?.borderColor = NSColor.dropEdge.cgColor
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -117,6 +116,22 @@ final class Pane: Surface {
         let index = doc.index(for: page)
         return index == NSNotFound ? 0 : index
     }
+    /// The page being read and the height on it where reading continues, for marking the place
+    /// in the contents. It agrees with the page number that PDFKit reports.
+    var readingPlace: (page: Int, height: CGFloat)? {
+        guard let current = view.currentPage, let doc = view.document else { return nil }
+        /// A heading counts as reached a little before it touches the header.
+        let lookahead: CGFloat = 80
+        guard let spot = view.spot(below: lookahead), let page = spot.page else { return nil }
+        let box = current.bounds(for: view.displayBox)
+        // Titles often start well below the edge. Those in the first quarter belong to the page
+        // from its first line, so a chapter is marked as soon as its page is the current one.
+        let openingEnd = box.maxY - box.height / 4
+        if page === current { return (pageIndex, min(spot.point.y, openingEnd)) }
+        // The current page either starts further down the window or has mostly scrolled away.
+        let startsLower = doc.index(for: page) < pageIndex
+        return (pageIndex, startsLower ? openingEnd : box.minY)
+    }
     func snapshot(_ book: Book) -> Position {
         var state = Position(book: book, style: style, index: pageIndex,
                              zoom: bestFit ? nil : view.scaleFactor)
@@ -129,6 +144,7 @@ final class Pane: Surface {
 
     func display(_ state: Position) {
         let doc = state.book.pdf
+        heldEntry = nil
         if view.document !== doc { view.document = doc }
         view.applyInsets()
         style = state.style

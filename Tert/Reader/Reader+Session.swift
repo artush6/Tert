@@ -5,15 +5,14 @@ extension Reader {
     func sessionRecord() -> [String: Any] {
         save()
         var session = ordinaryTabs.session
-        session["groups"] = namedGroups.map(\.session)
+        session["groups"] = sharedGroups.all.map(\.session)
         session["currentGroup"] = currentGroup.name
         return session
     }
 
     /// Build the menu immediately. Inactive groups only need paths until first use.
     func restoreSession(_ session: [String: Any], reopen: Bool, then done: @escaping () -> Void) {
-        namedGroups = TabGroup.named(in: session)
-        refreshGroupTitle()
+        let saved = sharedGroups.add(savedIn: session)
         guard reopen else {
             done()
             return
@@ -23,10 +22,11 @@ extension Reader {
         ordinary.removeValue(forKey: "windows")
         ordinaryTabs.pending = ordinary
         if let name = session["currentGroup"] as? String,
-           let saved = namedGroups.first(where: { $0.name == name }) {
-            currentGroup = saved
+           let group = saved[name] ?? sharedGroups.all.first(where: { $0.name == name }),
+           windows?.window(showing: group) == nil {
+            currentGroup = group
         }
-        refreshGroupTitle()
+        libraryControl.show(group: currentGroup.name)
         loadGroup(currentGroup, then: done)
     }
 
@@ -50,13 +50,9 @@ extension Reader {
                 // A file may have opened or moved here while the disk reads were pending.
                 group.tabs.insert(contentsOf: restored.tabs, at: 0)
                 if group.selected == nil { group.selected = restored.selected }
-                if group === self.currentGroup {
-                    if self.tab == nil {
-                        self.select(group.selection)
-                    } else {
-                        self.updateTabs()
-                    }
-                }
+                // By now another window may show it.
+                let reader = group === self.currentGroup ? self : self.windows?.window(showing: group)?.reader
+                reader?.groupReceivedTabs()
                 done()
             }
         }

@@ -50,10 +50,13 @@ extension Reader {
                             let opened = Tab(book)
                             group.tabs.append(opened)
                             group.selected = opened
+                            self.windows?.window(showing: group)?.reader.groupReceivedTabs()
                         } else {
                             self.show(book, placement: placement, in: target)
                         }
                         if !url.path.hasPrefix(Bundle.main.bundlePath) {
+                            ReadingHistory.shared.note(url, aspect: book.aspect)
+                            // For the menu of the Dock icon.
                             NSDocumentController.shared.noteNewRecentDocumentURL(url)
                         }
                     }

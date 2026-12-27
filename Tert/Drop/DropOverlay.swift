@@ -97,7 +97,7 @@ final class DropOverlay: NSView {
             }
         }
         highlight.round(to: next.radius, animated: true)
-        Motion.run(Motion.standard) {
+        Motion.run(Motion.move) {
             highlight.animator().frame = next.frame
             highlight.animator().alphaValue = 1
             hint.animator().alphaValue = next.hint == nil ? 0 : 1
@@ -121,7 +121,7 @@ final class DropOverlay: NSView {
         current = nil
         targeted(nil)
         let spread: CGFloat = landing ? 10 : -10
-        Motion.run(landing ? Motion.standard : Motion.quick, {
+        Motion.run(Motion.open, {
             highlight.animator().frame = last.frame.inset(-spread, -spread)
             highlight.animator().alphaValue = 0
             hint.animator().alphaValue = 0

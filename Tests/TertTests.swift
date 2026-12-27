@@ -14,7 +14,10 @@ final class TertTests: XCTestCase {
     }
 
     func testSplitAndRestoration() throws {
+        let savedSidebar = Preferences.sidebarOpen
+        defer { Preferences.sidebarOpen = savedSidebar }
         let r = Reader()
+        r.wantsSidebar = false
         _ = r.view
         let w = NSWindow(contentRect: NSRect(x:0,y:0,width:1060,height:752), styleMask:[.titled,.fullSizeContentView], backing:.buffered,defer:false)
         w.contentViewController = r
@@ -42,7 +45,8 @@ final class TertTests: XCTestCase {
         XCTAssertEqual(r.panes[1].pageIndex,2)
         XCTAssertEqual(r.panes[0].pageIndex,0)
         XCTAssertTrue(r.tabLine.subviews.compactMap { $0 as? Button }.filter { !$0.title.isEmpty }.count == 3)
-        r.toggleThumbs()
+        XCTAssertTrue(r.sidebar.isHidden)
+        r.toggleSidebar()
         XCTAssertFalse(r.sidebar.isHidden)
         r.full = true
         r.sync()
@@ -51,8 +55,15 @@ final class TertTests: XCTestCase {
         XCTAssertFalse(r.hiddenBars)
         r.full = false
         r.toggleFocus()
+        XCTAssertFalse(r.isSidebarOpen)
+        XCTAssertLessThanOrEqual(r.sidebar.frame.maxX, r.sidebar.frame.width, "It slides out before it is hidden")
+        RunLoop.main.run(until: Date().addingTimeInterval(Motion.move + 0.3))
         XCTAssertTrue(r.sidebar.isHidden)
+        let closeButton = r.root.window?.standardWindowButton(.closeButton)
+        XCTAssertEqual(closeButton?.alphaValue ?? 0, 0)
         r.toggleFocus()
+        RunLoop.main.run(until: Date().addingTimeInterval(Motion.move + 0.3))
+        XCTAssertEqual(closeButton?.alphaValue ?? 1, 1, "The window's own buttons come back")
         r.arrange(.rows(2))
         XCTAssertEqual(r.split.arrangement, .rows(2))
         r.keepPane(0)
@@ -64,10 +75,10 @@ final class TertTests: XCTestCase {
         }
         r.close(second)
         r.close(t)
-        XCTAssertFalse(r.welcome.isHidden)
+        XCTAssertFalse(r.library.isHidden)
     }
 
-    func testTwoFilesAndWelcome() throws {
+    func testTwoFilesAndLibrary() throws {
         let r = Reader()
         _ = r.view
         r.root.frame = NSRect(x: 0,y: 0,width: 890,height: 600)
@@ -81,8 +92,8 @@ final class TertTests: XCTestCase {
         XCTAssertFalse(r.panes[0].view.document === second.pdf)
         r.select(nil)
         XCTAssertTrue(r.split.isHidden)
-        XCTAssertFalse(r.welcome.back.isHidden)
-        r.welcome.back.invoke()
+        XCTAssertFalse(r.header.isHidden, "The tabs stay in reach")
+        r.leaveLibrary()
         XCTAssertTrue(r.tab === first)
         XCTAssertFalse(r.split.isHidden)
         r.activate(0)
@@ -97,19 +108,16 @@ final class TertTests: XCTestCase {
         w.contentViewController = r
         w.setContentSize(NSSize(width:900,height:680))
         let book = try sample()
-        r.welcome.display([book.url])
-        r.root.layoutSubtreeIfNeeded()
-        XCTAssertEqual(r.welcome.content.subviews.count,1)
         let t = Tab(book)
         r.tabs = [t]
         r.select(t)
         r.root.layoutSubtreeIfNeeded()
         XCTAssertEqual(r.split.frame.maxY,r.root.bounds.maxY,accuracy:0.1)
-        XCTAssertLessThan(r.tools.frame.maxY,r.split.frame.maxY)
-        XCTAssertTrue(r.tools.frame.intersects(r.split.frame))
-        XCTAssertEqual(r.welcome.content.subviews.count,0)
+        XCTAssertLessThan(r.pageControl.shapeFrame.maxY,r.split.frame.maxY)
+        XCTAssertTrue(r.pageControl.shapeFrame.intersects(r.split.frame))
+        XCTAssertTrue(r.library.cards.isEmpty)
         r.home.invoke()
-        XCTAssertFalse(r.welcome.isHidden)
+        XCTAssertFalse(r.library.isHidden)
     }
 
     func testImports() throws {

@@ -2,6 +2,30 @@
 
 What changed for people using Tert, newest first. The reasons behind technical choices are in [Docs/DECISIONS.md](Docs/DECISIONS.md). Changes before 1.2.0 are in the Git history.
 
+## Unreleased
+
+### New
+
+- **A flat, white look.** One white surface with thin lines instead of glass, and the paper lies on it with a soft shadow. What is selected has a very light gray fill, and everything you can press has the same shape. The dark appearance follows the same design.
+- **The library.** Every document you open is kept with its cover, newest first. Pin, find by name, or browse by folder. It replaces the welcome screen, and your history no longer depends on the list macOS keeps.
+- **Contents in the side bar.** Chapters, with the current one marked as you read. When a PDF has no contents list, Tert finds the headings in its text. That covers documents exported from chat assistants, and exercise sheets.
+- **Page marks.** Short lines at the right edge stand for the same contents as in the side bar, or for pages when a document has none. A long list scrolls. Point at them for a list with a picture of each page, and click to go there. In the dark appearance the lines are dark on the paper and light beside it.
+- **Tab groups in every window.** Make a group in one window and use it in all of them.
+- **Tert's own menus** everywhere in the window, with drawings for layouts and splits. Arrow keys and Return work in them.
+
+### Changed
+
+- **A rounder icon.** The two pages in the app icon and in the header have round corners, like the buttons.
+- The header shows only icons. Point at one for its name. The two-page mark and the tab group beside it are one button.
+- Animations share the same speeds. Bars, menus, tabs and panes also leave smoothly, for example when you enter focus mode or full screen.
+- The page and zoom controls are a small display in the corner of the active pane. Point at it for the buttons.
+- The side bar sits beside the pages instead of over them, is open by default and closes by itself in narrow windows. Its size buttons are gone: drag its edge. Thumbnail spacing is in Settings.
+- A split tab is one tab with all its titles, and the active one is dark. The close button appears under the pointer.
+- The small chevrons in split tabs are gone. Replace a pane's document from the menu of its first button, or drop a file on it.
+- The active pane no longer has an outline.
+- In focus mode the top bar stays while a menu is open.
+- The list view and sorting by name of the welcome screen are gone.
+
 ## 1.3.0 (2026-12-24)
 
 ### New

@@ -41,7 +41,7 @@ final class ReaderWindowsTests: XCTestCase {
 
         let again = restored()
         XCTAssertEqual(again.all.count, 2, "Empty windows are not saved")
-        XCTAssertEqual(again.all.map(\.reader.ordinaryTabs.tabCount), ["1 Tab", "2 Tabs"])
+        XCTAssertEqual(again.all.map(\.reader.ordinaryTabs.count), [1, 2])
         XCTAssertEqual(again.all[1].reader.currentGroup.name, "Study")
         XCTAssertEqual(again.all[1].window.frame.size, NSSize(width: 800, height: 600))
         for item in windows.all + again.all { item.window.orderOut(nil) }
@@ -79,6 +79,50 @@ final class ReaderWindowsTests: XCTestCase {
         let deadline = Date().addingTimeInterval(3)
         while closed != nil, Date() < deadline { autoreleasepool { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) } }
         XCTAssertNil(closed, "A closed window must not stay in memory")
+    }
+
+    func testEveryWindowOffersTheSameGroupsAndShowsEachOnce() throws {
+        let windows = ReaderWindows()
+        let first = windows.add(), second = windows.add()
+        try addTab(to: first)
+        first.reader.createGroup(named: "Study", withCurrentTabs: true)
+        let study = first.reader.currentGroup
+        XCTAssertTrue(second.reader.namedGroups.first === study)
+
+        second.reader.switchGroup(to: study)
+        XCTAssertTrue(second.reader.currentGroup === second.reader.ordinaryTabs, "It is open in the first window")
+        // A tab sent to the group shows up where the group is open.
+        try addTab(to: second)
+        second.reader.moveTab(try XCTUnwrap(second.reader.tab), to: study)
+        XCTAssertEqual(first.reader.tabItems.count, 2)
+
+        first.reader.switchGroup(to: first.reader.ordinaryTabs)
+        second.reader.switchGroup(to: study)
+        XCTAssertEqual(second.reader.tabs.count, 2)
+        for item in windows.all { item.window.orderOut(nil) }
+    }
+
+    func testGroupsAreSavedOnceAndOldSessionsAreMerged() throws {
+        let windows = ReaderWindows()
+        try addTab(to: windows.add())
+        let second = windows.add()
+        try addTab(to: second)
+        second.reader.createGroup(named: "Study", withCurrentTabs: true)
+        windows.saveSession(to: defaults)
+        var session = try XCTUnwrap(defaults.dictionary(forKey: "session"))
+        XCTAssertEqual((session["groups"] as? [Any])?.count, 1)
+        var records = try XCTUnwrap(session["windows"] as? [[String: Any]])
+        XCTAssertNil(records[0]["groups"])
+        XCTAssertEqual(restored().all[1].reader.tabs.count, 1)
+
+        // Version 1.3 stored groups with each window, and two could have the same name.
+        records[0]["groups"] = session["groups"]
+        session["windows"] = records
+        defaults.set(session, forKey: "session")
+        let merged = restored()
+        XCTAssertEqual(merged.all[0].reader.namedGroups.map(\.name), ["Study", "Study 2"])
+        XCTAssertEqual(merged.all[1].reader.currentGroup.name, "Study 2")
+        for item in windows.all + merged.all { item.window.orderOut(nil) }
     }
 
     func testTheLastWindowIsKeptForSaving() throws {

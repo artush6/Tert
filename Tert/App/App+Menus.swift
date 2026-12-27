@@ -24,10 +24,10 @@ extension App {
         file.option("Open…","o") { r.choose() }
         file.option("Open in New Tab…","t") { r.choose() }
         file.option("Open in Split…","o",[.shift,.command]) { r.choose(placement: .split(.right)) }
-        file.option("Welcome to Tert","n") { r.select(nil) }
+        file.option("Library","n") { r.showLibrary() }
         file.option("Clear Recent Documents") {
             NSDocumentController.shared.clearRecentDocuments(nil)
-            r.welcome.reload()
+            ReadingHistory.shared.clear()
         }
         file.addItem(.separator())
         file.option("Close Tab","w") { if let tab = r.tab { r.close(tab) } else { window.performClose(nil) } }
@@ -41,7 +41,7 @@ extension App {
         edit.option("Find Next","g") { r.find() }
         edit.option("Find Previous","g",[.command,.shift]) { r.find(backwards: true) }
         let view = menu("View")
-        view.option("Toggle Thumbnails","1",[.command,.option]) { r.toggleThumbs() }
+        view.option("Toggle Side Bar","1",[.command,.option]) { r.toggleSidebar() }
         view.option("Toggle Focus","f",[.command,.shift]) { r.toggleFocus() }
         view.option("Toggle Full Screen","f",[.command,.control]) { window.toggleFullScreen(nil) }
         view.addItem(.separator())
@@ -52,11 +52,7 @@ extension App {
         view.addItem(.separator())
         for style in ReadingLayout.allCases { view.option(style.rawValue) { r.layout(style) } }
         let go = menu("Go")
-        go.option("Go to Page…","l") {
-            if r.focused { r.toggleFocus() }
-            if r.immersive { r.setHover(true) }
-            r.number.selectText(nil)
-        }
+        go.option("Go to Page…","l") { r.editPage() }
         go.option("Next Page","]") { r.pdf.goToNextPage(nil) }
         go.option("Previous Page","[") { r.pdf.goToPreviousPage(nil) }
         go.option("First Page") { r.pdf.goToFirstPage(nil) }

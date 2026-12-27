@@ -14,7 +14,7 @@ final class SettingsGroup: Panel {
         content.addSubview(control)
         if !rows.isEmpty {
             let line = Surface()
-            line.fill = .hairline
+            line.fill = .divider
             content.addSubview(line)
             lines.append(line)
         }
@@ -33,7 +33,7 @@ final class SettingsGroup: Panel {
                                        width: row.width, height: controlHeight)
         }
         for (i, line) in lines.enumerated() {
-            line.frame = NSRect(x: 16, y: CGFloat(i + 1) * h, width: bounds.width - 16, height: 1)
+            line.frame = NSRect(x: 16, y: CGFloat(i + 1) * h, width: bounds.width - 32, height: 1)
         }
     }
 }

@@ -7,7 +7,11 @@ final class SettingsWindowController: NSWindowController {
     private let appearance = Segments(AppearanceChoice.allCases.map(\.title))
     private let restore = NSSwitch()
     private let cards = TabBarStyle.allCases.map(TabStyleCard.init)
-    private let layoutPicker = NSPopUpButton()
+    private let layoutPicker = Segments(ReadingLayout.allCases.map(\.rawValue), pictures: ReadingLayout.allCases.map { style in
+        let picture = ReadingLayoutIcon.image(style)
+        picture.size = NSSize(width: 20, height: 17.6)
+        return picture
+    })
     private let pageSpacing = Segments(Preferences.pageGaps.map(\.0))
     private let thumbSpacing = Segments(Preferences.previewGaps.map(\.0))
 
@@ -21,7 +25,7 @@ final class SettingsWindowController: NSWindowController {
         super.init(window: window)
 
         let root = Surface()
-        root.fill = .paper
+        root.fill = .canvas
         var y: CGFloat = 48
         let inset: CGFloat = 28, inner = width - inset * 2
         func section(_ title: String) {
@@ -40,7 +44,7 @@ final class SettingsWindowController: NSWindowController {
         section("General")
         let general = SettingsGroup()
         general.addRow("Appearance", appearance, width: 210)
-        general.addRow("Reopen tabs from last time", restore, width: 40)
+        general.addRow("Reopen tabs from last time", restore, width: restore.fittingSize.width)
         place(general)
 
         section("Tab Bar")
@@ -54,7 +58,7 @@ final class SettingsWindowController: NSWindowController {
 
         section("Reading")
         let reading = SettingsGroup()
-        reading.addRow("Layout for new tabs", layoutPicker, width: 210)
+        reading.addRow("Layout for new tabs", layoutPicker, width: 246)
         reading.addRow("Space between pages", pageSpacing, width: 210)
         reading.addRow("Space between thumbnails", thumbSpacing, width: 210)
         place(reading)
@@ -65,13 +69,7 @@ final class SettingsWindowController: NSWindowController {
         appearance.change = { Preferences.appearance = AppearanceChoice.allCases[$0] }
         restore.target = self
         restore.action = #selector(toggleRestore)
-        layoutPicker.controlSize = .regular
-        layoutPicker.target = self
-        layoutPicker.action = #selector(pickLayout)
-        for style in ReadingLayout.allCases {
-            layoutPicker.addItem(withTitle: style.rawValue)
-            layoutPicker.lastItem?.image = NSImage(systemSymbolName: style.symbol, accessibilityDescription: nil)
-        }
+        layoutPicker.change = { Preferences.defaultLayout = ReadingLayout.allCases[$0] }
         pageSpacing.change = { Preferences.pageGap = Preferences.pageGaps[$0].1 }
         thumbSpacing.change = { Preferences.previewGap = Preferences.previewGaps[$0].1 }
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: Preferences.didChange, object: nil)
@@ -86,10 +84,6 @@ final class SettingsWindowController: NSWindowController {
     }
 
     @objc private func toggleRestore() { Preferences.restoreTabs = restore.state == .on }
-    @objc private func pickLayout() {
-        let i = layoutPicker.indexOfSelectedItem
-        if ReadingLayout.allCases.indices.contains(i) { Preferences.defaultLayout = ReadingLayout.allCases[i] }
-    }
 
     /// Shows the stored values, including changes made elsewhere (the layout menu's spacing).
     @objc private func refresh() {
@@ -99,7 +93,7 @@ final class SettingsWindowController: NSWindowController {
         }
         appearance.select(AppearanceChoice.allCases.firstIndex(of: Preferences.appearance) ?? 0, animated: false)
         restore.state = Preferences.restoreTabs ? .on : .off
-        layoutPicker.selectItem(at: ReadingLayout.allCases.firstIndex(of: Preferences.defaultLayout) ?? 0)
+        layoutPicker.select(ReadingLayout.allCases.firstIndex(of: Preferences.defaultLayout) ?? 0, animated: false)
         pageSpacing.select(Preferences.pageGaps.firstIndex { $0.1 == Preferences.pageGap } ?? 1, animated: false)
         thumbSpacing.select(Preferences.previewGaps.firstIndex { $0.1 == Preferences.previewGap } ?? 1, animated: false)
     }

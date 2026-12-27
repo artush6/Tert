@@ -100,12 +100,17 @@ open -n DerivedData/QA/Build/Products/Debug/Tert.app
 
 | Change | Check in the sample document |
 |---|---|
-| Floating tools | Split right and below. Select each pane by clicking its page. Try the page field, previous, next, zoom and fit. Only that pane should change. |
+| Page control and marks | Split right and below. Select each pane by clicking its page; both should glide there. Point at the control and try the page field, previous, next, zoom and fit. Only that pane should change. Point at the marks and click one. Clicks beside them should reach the page. |
+| Side bar | Use a document with a contents list and one without. Click a chapter, then scroll. Switch to thumbnails, drag the edge, close and reopen. Make the window narrower than 800 points and wide again. |
+| Menus | Open each one: Layout, Split, groups, zoom, and right-click a tab, a pane handle and a cover. Use the arrow keys and Return. Close with Escape, a click outside and the same button. In focus mode the header should stay while a menu is open. |
+| Animations | Enter and leave focus mode and full screen with the side bar open. Close a tab in the middle, close a pane, open and leave the library, open and close find. Everything should leave the way it came. Repeat with Reduce Motion on. |
+| Library | Pin, find, switch to folders, remove a document, clear the list and relaunch. Try the dark appearance, a narrow and a tall window. |
+| Headings | Open a PDF without an outline, such as one exported from a chat. The contents should appear shortly after the pages. |
 | Splits | Build three and four panes from the split button, the pane buttons and the Window menu. Move a pane by its handle, swap two, drag and double-click a divider, close panes in the middle. The pages you were on should stay put. Quit and relaunch. |
-| Drag and drop | From Finder, drop on the welcome screen, the tab strip, a page's middle and each of its sides, then in focus and full screen. Drop several files at once and an unsupported file. The preview should follow smoothly and disappear if you drag away or press Escape. |
+| Drag and drop | From Finder, drop on the library, the tab strip, a page's middle and each of its sides, then in focus and full screen. Drop several files at once and an unsupported file. The preview should follow smoothly and disappear if you drag away or press Escape. |
 | Tabs and windows | Drag a tab to a page's side, along the strip, to another window and outside. Try Escape halfway, a split tab, and the only tab of a window. A plain click must still select. Close one of two windows that has a named group. Quit with two windows and relaunch. |
 | Header | Resize down to the minimum width and back in both tab styles. Check icon spacing, split titles, close buttons and overflow. Try focus and full screen. Move between displays of different scales when available. |
-| Groups | Group existing tabs, start empty, switch from Welcome, rename, move a tab and ungroup. Quit with a named group selected. Relaunch twice without opening every group. Check the original tabs and both split positions. |
+| Groups | Group existing tabs, start empty, switch from the library, rename, move a tab and ungroup. Open a second window: the same groups should be there, and choosing one that is open elsewhere should bring that window forward. Quit with a named group selected. Relaunch twice without opening every group. Check the original tabs and both split positions. |
 | Saved state | Read a session from the previous version, try a missing document and disable automatic reopening. Use a disposable preferences suite in tests. |
 
 Report which checks ran on screen, which were automated and which are still unverified.

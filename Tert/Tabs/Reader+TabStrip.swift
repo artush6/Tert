@@ -3,34 +3,35 @@ import AppKit
 extension Reader {
     /// Build controls when the tabs or selection change. Resizing reuses these views.
     func updateTabs() {
-        for view in tabLine.subviews where ![tabPill, paneMarker, dropMarker].contains(view) {
-            view.removeFromSuperview()
-        }
-        tabItems = tabs.flatMap { tab in
-            tab.views.indices.map { TabItem(reader: self, tab: tab, side: $0) }
-        }
-        layoutTabItems(in: headerLayout.stripRoom, animated: true)
+        let oldItems = tabItems
+        let oldAdd = add.frame.minX
+        let isSameGroup = shownGroup === currentGroup
+        shownGroup = currentGroup
+        tabItems = tabs.map { TabItem(reader: self, tab: $0) }
+        layoutTabItems(in: headerLayout.stripRoom, animated: isSameGroup)
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         revealTab()
         refreshPanes()
+
+        guard isSameGroup, !oldItems.isEmpty else { return oldItems.forEach { $0.remove() } }
+        for old in oldItems {
+            if tabItems.contains(where: { $0.id == old.id }) { old.remove() } else { old.leave() }
+        }
+        for item in tabItems {
+            if let old = oldItems.first(where: { $0.id == item.id }) { item.glide(from: old) } else { item.appear() }
+        }
+        add.glide(from: oldAdd)
     }
 
-    /// Each tab's frame in the strip. A split tab spans both of its titles.
-    var tabFrames: [NSRect] {
-        var titles = tabItems.map(\.title.frame)[...]
-        return tabs.map { tab in
-            let sides = titles.prefix(tab.views.count)
-            titles = titles.dropFirst(tab.views.count)
-            return sides.reduce(NSRect.null) { $0.union($1) }
-        }
-    }
+    /// Each tab's frame in the strip. A split tab spans all of its titles.
+    var tabFrames: [NSRect] { tabItems.map(\.frame) }
 
     func revealTab() {
         // If a split is wider than the viewport, prioritize the side being read.
         if selectedTabFrame.width > tabsView.bounds.width,
-           let active = tabItems.first(where: { $0.active }) {
-            tabsView.reveal(active.title.frame)
+           let active = tabItems.first(where: \.isSelected)?.activeTitle {
+            tabsView.reveal(active.frame)
         } else {
             tabsView.reveal(selectedTabFrame)
         }
@@ -38,31 +39,22 @@ extension Reader {
 
     func layoutTabItems(in room: CGFloat, animated: Bool) {
         builtStripRoom = room
-        let gap: CGFloat = 6
+        let gap = HeaderLayout.gap
         var share: CGFloat?
         if Preferences.tabBarStyle == .wide, !tabs.isEmpty {
             let usable = room - gap * CGFloat(tabs.count - 1)
-            share = (usable / CGFloat(tabs.count)).rounded(.down)
+            share = max(150, (usable / CGFloat(tabs.count)).rounded(.down))
         }
 
         var start: CGFloat = 0
-        var selected = NSRect.null
-        var marker: NSRect?
         for item in tabItems {
-            let width = item.width(room: room, equalShare: share)
-            let frame = NSRect(x: start, y: 0, width: width, height: 28)
-            item.place(in: frame)
-            if item.selected { selected = selected.union(frame) }
-            if item.active, item.picker != nil {
-                marker = NSRect(x: frame.midX - 7, y: 24, width: 14, height: 2)
-            }
-            start = frame.maxX + (item.separator == nil ? gap : 1)
+            item.place(at: start, room: room, share: share)
+            start = item.frame.maxX + gap
         }
-
-        tabLine.setFrameSize(NSSize(width: max(0, start - gap), height: 28))
-        selectedTabFrame = selected.isNull ? .zero : selected
-        slide(tabPill, to: selected.isNull ? nil : selected, animated: animated)
-        slide(paneMarker, to: marker, animated: animated)
+        tabLine.setFrameSize(NSSize(width: max(0, start - gap), height: HeaderLayout.controlHeight))
+        let selected = tabItems.first(where: \.isSelected)?.frame
+        selectedTabFrame = selected ?? .zero
+        slide(tabPill, to: selected, animated: animated)
     }
 
     func slide(_ view: Surface, to frame: NSRect?, animated: Bool) {
@@ -71,7 +63,7 @@ extension Reader {
             return
         }
         if animated && !view.isHidden && view.frame != .zero && !Motion.reduced {
-            Motion.run(Motion.standard) { view.animator().frame = frame }
+            Motion.run(Motion.open) { view.animator().frame = frame }
         } else {
             view.frame = frame
             view.isHidden = false

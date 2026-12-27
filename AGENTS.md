@@ -1,6 +1,6 @@
 # Tert: rules for coding agents
 
-Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, thumbnails and a welcome screen of recent files. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, a side bar with contents and thumbnails, and a library of every document you opened. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -94,18 +94,19 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 ```
 Tert/
   App/          Launch, menus and the windows (AppDelegate, App+Menus, ReaderWindow, ReaderWindows)
-  Reader/       Reader controller, panes, HeaderLayout, ZoomCalculator, input, controls, chrome, files, session
-  Tabs/         Tab, TabGroup, GroupSession, tab strip, TabItem controls and menus
+  Reader/       Reader controller, panes, HeaderLayout, LibraryControl, ZoomCalculator, page control, menus, input, chrome, files, session
+  Tabs/         Tab, TabGroup, TabGroups (the list all windows share), GroupSession, tab strip, TabItem controls and menus
   Splits/       How a tab is divided into panes: the arrangement, split view, dividers, pane buttons, split menus
   Drop/         Dragging files, tabs and panes: the drag source, where a drop goes and the animated preview
-  Thumbnails/   The floating page-thumbnail sidebar
-  Welcome/      The welcome screen: recent files, pins, grid/list toggle, drop zone
+  Sidebar/      The column left of the pages: contents or thumbnails
+  Marks/        The lines at the right edge of the pages that open into a list of places to go
+  Library/      The library: covers of recent, pinned and grouped-by-folder documents, find, and ReadingHistory (what was opened)
   Settings/     Preferences (every stored setting) and the Settings window
-  Import/       Turning files into PDFDocuments (Importer, EPUB, LaTeX); no UI
-  Design/       Shared look and feel: colors, motion, glass, buttons, panels, menus
-  Brand/        The split-page mark (Emblem) and its welcome-screen view (Mark); also used to render the icon
+  Import/       Turning files into PDFDocuments (Importer, EPUB, LaTeX) and finding their contents (outline or headings); no UI
+  Design/       Shared look and feel: colors, motion, shape, floating shapes, buttons, panels, menus
+  Brand/        The split-page mark (Emblem) and its header icon (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          Reader, layout, zoom, reading position, split, drop, tab group, icon and LaTeX tests plus the EPUB fixture
+Tests/          Reader, library, headings, layout, controls, contents, zoom, reading position, split, drop, tab group, windows, icon and LaTeX tests plus the EPUB fixture
 Tools/          Icon renderer and sample-PDF generator (not part of the app)
 Docs/           These docs and the README screenshot
 CHANGELOG.md    What changed for users in each version
@@ -114,7 +115,7 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 
 ## Where new code goes
 
-- **A new screen or panel** gets its own folder under `Tert/` (like `Welcome/`, `Thumbnails/`).
+- **A new screen or panel** gets its own folder under `Tert/` (like `Library/`, `Sidebar/`).
 - **New reader behavior** goes in a `Reader+<Concern>.swift` extension in `Reader/` (or `Tabs/` for tab behavior), not in `Reader.swift`, which is already near its size limit.
 - **Split behavior** goes in `Splits/`. Work out the shape in `SplitArrangement` (plain values, tested without a window) and change tabs through `Reader+Splits.swift`.
 - **Drop behavior** goes in `Drop/`. Where a drop lands is decided in `DropMap` (plain geometry). Don't register other views for file drags. Something new to drag uses `DragButton` and a case in `DropPayload`.
@@ -129,9 +130,12 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 - Aim for under ~300 lines; past ~400, split by responsibility.
 - `private` by default; widen only when another file needs it.
 - Use SF Symbols for icons; check a name exists on macOS 14 or give a fallback (`Button.setIcon(_:fallback:)`).
-- Every animation goes through `Design/Motion.swift` (`Motion.run`, `appear`, `grow`, `press`, `transition`) so Reduce Motion is respected in one place.
+- Every animation goes through `Design/Motion.swift` (`run`, `crossfade`, `appear`, `disappear`, `glide`, `transition`, `press`) so Reduce Motion is respected in one place. Pick one of its three durations by what happens: `hover`, `open` or `move`. Never write a number.
+- One shape for everything you can press: `Design/Shape.swift` decides corners, and `Button` paints the fills. Don't set corner radii in a feature.
+- Menus are Tert's own `MenuPanel`, opened with `toggleMenu(under:)` or `openMenu(at:)`. `NSMenu` is only for the menu bar (Docs/DECISIONS.md #28).
+- Keep the screen quiet: icons without words in the header, names in tooltips, no explanatory text where the control is clear.
 - Colors come from `Design/Palette.swift`; don't hard-code new grays.
-- Glass surfaces use `Design/Glass.swift` (Liquid Glass on macOS 26, blur before that).
+- The look is flat and white: one `canvas` color behind everything, thin lines between areas, gray fills for what is selected. Don't add glass, blur or gray bars. Controls over the pages use `Design/Floating.swift`; see Docs/DECISIONS.md #22.
 - After adding or moving files run `xcodegen generate`, or the new file is not compiled.
 - Never rename persisted identifiers: the bundle id `local.artush.LeafReader`, the window autosave name `Leaf.Reader` and the UserDefaults keys still carry the app's old name on purpose (Docs/DECISIONS.md #10). Changing them wipes people's settings, pins, open tabs and recent files.
 

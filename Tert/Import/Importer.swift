@@ -13,9 +13,49 @@ final class Book {
     let url: URL
     let pdf: PDFDocument
     var name: String { url.lastPathComponent }
+    /// The name without its extension, for tabs.
+    var title: String { url.deletingPathExtension().lastPathComponent }
+    /// Width over height of the first page, for its cover in the library.
+    var aspect: CGFloat {
+        guard let page = pdf.page(at: 0) else { return ReadingHistory.usualAspect }
+        let box = page.bounds(for: .cropBox)
+        let isSideways = page.rotation % 180 != 0
+        guard box.width > 0, box.height > 0 else { return ReadingHistory.usualAspect }
+        return isSideways ? box.height / box.width : box.width / box.height
+    }
+    /// The document's own contents list, or the headings found in its text.
+    private(set) var contents: [ContentsEntry]
+    private var lookedForHeadings = false
+    /// Posted with the book when its headings turn up after it opened.
+    static let contentsFound = Notification.Name("Tert.BookContentsFound")
+
     init(url: URL, pdf: PDFDocument) {
         self.url = url
         self.pdf = pdf
+        contents = DocumentContents.entries(of: pdf)
+    }
+
+    /// Call when the document is first shown. Many PDFs carry no contents list, so look for
+    /// headings in the background and post `contentsFound` if there are any.
+    func findContents() {
+        guard !lookedForHeadings, !pdf.isLocked else { return }
+        lookedForHeadings = true
+        // An encrypted document had nothing to read before its password was entered.
+        if contents.isEmpty { contents = DocumentContents.entries(of: pdf) }
+        guard contents.isEmpty, !pdf.isEncrypted else { return }
+        let isPDF = url.pathExtension.lowercased() == "pdf"
+        let converted = isPDF ? nil : pdf.dataRepresentation()
+        HeadingFinder.queue.async { [url, weak self] in
+            // PDFKit draws from `pdf` on the main thread, so read a copy.
+            guard let copy = converted.flatMap(PDFDocument.init(data:)) ?? (isPDF ? PDFDocument(url: url) : nil) else { return }
+            let found = HeadingFinder.entries(of: copy)
+            guard !found.isEmpty else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.contents = found
+                NotificationCenter.default.post(name: Self.contentsFound, object: self)
+            }
+        }
     }
 }
 

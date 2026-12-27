@@ -1,6 +1,6 @@
 import AppKit
 
-/// The sidebar's right edge. Dragging it resizes the thumbnails.
+/// The side bar's right edge. Dragging it resizes the side bar and the thumbnails in it.
 final class Grip: NSView {
     var resize: (CGFloat) -> Void = { _ in }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }

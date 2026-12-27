@@ -16,12 +16,18 @@ extension Reader {
             }
             return nil
         }
+        if event.type == .keyDown, handleMenuKey(event) { return nil }
+        if event.type == .rightMouseDown { closeMenu() }
         if event.type == .keyDown, event.keyCode == 53 {
-            if tab == nil, !tabs.isEmpty { welcome.back.invoke(); return nil }
+            if tab == nil {
+                if library.search.isOpen { library.search.setOpen(false) } else { leaveLibrary() }
+                return nil
+            }
             if finding { toggleFind(); return nil }
             if focused { toggleFocus(); return nil }
         }
         if event.type == .leftMouseDown {
+            if closeMenu(forClickAt: event.locationInWindow) { return nil }
             activatePane(at: event.locationInWindow)
         }
         return event

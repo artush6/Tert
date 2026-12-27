@@ -12,7 +12,7 @@ enum Preferences {
         get { CGFloat(store.object(forKey: "pageGap") as? Double ?? 24) }
         set { store.set(Double(newValue), forKey: "pageGap"); changed() }
     }
-    /// Space between thumbnails in the sidebar, in points. Key `previewGap`.
+    /// Space between thumbnails in the side bar, in points. Key `previewGap`.
     static var previewGap: CGFloat {
         get { CGFloat(store.object(forKey: "previewGap") as? Double ?? 14) }
         set { store.set(Double(newValue), forKey: "previewGap"); changed() }
@@ -36,6 +36,13 @@ enum Preferences {
     static var tabBarStyle: TabBarStyle {
         get { store.string(forKey: "tabBarStyle").flatMap(TabBarStyle.init) ?? .compact }
         set { store.set(newValue.rawValue, forKey: "tabBarStyle"); changed() }
+    }
+
+    /// Show the side bar in new windows, as it was left last time. Key `sidebarOpen`.
+    /// Doesn't post `didChange`: every window opens and closes its own.
+    static var sidebarOpen: Bool {
+        get { store.object(forKey: "sidebarOpen") as? Bool ?? true }
+        set { store.set(newValue, forKey: "sidebarOpen") }
     }
 
     static let pageGaps: [(String, CGFloat)] = [("Narrow", 8), ("Regular", 24), ("Wide", 48)]

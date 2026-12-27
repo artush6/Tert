@@ -6,20 +6,22 @@ Tert is one AppKit app target (`Tert`) plus one XCTest target (`TertTests`), gen
 
 ```
 App (AppDelegate.swift)            launch and quit, menus, appearance, files from Finder
- └─ ReaderWindows                  every open window; knows which is in front, saves and restores them
+ └─ ReaderWindows                  every open window and the tab groups they share; saves and restores them
      └─ ReaderWindow               one NSWindow and its delegate
 Reader (Reader/Reader.swift)       one per ReaderWindow: the window's content view controller; owns everything below
-     ├─ Welcome                    recent files, pins, drop zone (shown when no tab is open, or with ⌘N)
+     ├─ Library                    covers of every document you opened (when no tab is selected, or with ⌘N)
      ├─ split: SplitView           lays out the current tab's Panes and the SplitDividers between them
      │   └─ Pane × 1 to 6          each wraps a ReaderPDF (a PDFView subclass), a ZoomBadge and PaneControls
-     ├─ Previews                   the floating thumbnail sidebar for the active pane
-     ├─ HeaderBar                  transparent strip at the top; holds three Glass groups:
-     │   ├─ navGroup               Thumbnails, Tab Groups, Recent Files
-     │   ├─ tabGroup               Open and the tab strip (TabViewport → tabLine → tab buttons, tabPill, paneMarker)
-     │   └─ viewGroup              Find, Layout, Split, Focus
-     ├─ EdgeFade                   a soft gradient under the header so pages fade out behind it
-     ├─ searchBar (Glass)          the find capsule
-     ├─ tools (Glass)              page and zoom controls at the bottom
+     ├─ EdgeFade                   solid behind the header, then fading, so pages dissolve under it
+     ├─ Sidebar                    left of the pages: ContentsList or Previews for the active pane
+     ├─ PageMarks                  lines at the right edge of the active pane; open into a list
+     ├─ PageControl                page number and zoom in the corner of the active pane
+     ├─ HeaderBar                  transparent strip at the top; holds three groups:
+     │   ├─ navGroup               Side Bar, LibraryControl (library and tab group)
+     │   ├─ tabGroup               the tab strip (TabViewport → tabLine → TabItems, tabPill), Open
+     │   └─ viewGroup              Layout, Split, Find, Focus
+     ├─ searchBar (Floating)       the find capsule
+     ├─ openMenu (MenuPanel)       the menu that is open, if any
      └─ drop: DropOverlay          on top of everything; receives drags, lets every click through
 SettingsWindowController           a separate window, opened from Tert → Settings… (⌘,)
 ```
@@ -28,27 +30,36 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 
 | File | Concern |
 |---|---|
-| `Reader/Reader.swift` | Properties, event monitor setup, `sync()` which shows the welcome screen or the reader |
-| `Reader/Reader+Controls.swift` | Set up the header, page controls, zoom and find buttons |
+| `Reader/Reader.swift` | Properties, event monitor setup, `sync()` which shows the library or the reader |
+| `Reader/Reader+Controls.swift` | Set up the header, zoom and find buttons |
+| `Reader/Reader+PageTools.swift` | Set up the page control and page marks, move them to the active pane, keep them and the side bar on the current page |
+| `Reader/Reader+Menus.swift` | Open, refill, place and close Tert's menus |
 | `Reader/Reader+Input.swift` | Handle shortcuts and use AppKit hit testing to switch panes only on a pane click |
 | `Reader/HeaderLayout.swift` | Pixel-aligned group frames and available tab width |
 | `Reader/ZoomCalculator.swift` | Calculate the scale for a single page or spread in points |
 | `Reader/Reader+Layout.swift` | `place()` computes every frame by hand; `placeHeader()`; `applyInsets()`; `animateLayout()` |
-| `Reader/Reader+Chrome.swift` | Thumbnails toggle, focus mode, hover-to-reveal in focus/full screen, find, zoom |
+| `Reader/Reader+Chrome.swift` | Side bar toggle, focus mode, hover-to-reveal in focus/full screen, find, zoom |
 | `Reader/Reader+Files.swift` | Open panel, sample, `open(_:placement:)` (loads off the main thread), password prompt |
 | `Reader/Reader+Session.swift` | Save groups at quit and load their documents on first selection |
 | `Reader/Reader+Preferences.swift` | Apply Settings changes to what's on screen |
-| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs; tab and layout menus |
+| `Tabs/Reader+Tabs.swift` | Selecting, rendering and closing tabs |
+| `Tabs/Reader+TabMenus.swift` | The contents of the tab, Layout and zoom menus |
+| `Reader/Reader+Library.swift` | Show and leave the library |
 | `Splits/Reader+Splits.swift` | Add, close, move, swap and detach panes |
-| `Splits/Reader+SplitMenus.swift` | The split button's menu and each pane's menu |
+| `Splits/Reader+SplitMenus.swift` | The contents of the split button's panel |
 | `Drop/Reader+Drop.swift` | Decide what a drop would do at the pointer and carry it out |
 | `Tabs/Reader+TabMoves.swift` | Carry out a dropped tab: reorder, split, trade places, move between windows |
-| `Tabs/Reader+Groups.swift` | Switch groups and manage the two group menus |
+| `Tabs/Reader+Groups.swift` | Switch groups and change them |
+| `Tabs/Reader+GroupMenu.swift` | The group menu and naming a group |
 | `Tabs/Reader+TabStrip.swift` | Place and reveal the current group's tab controls |
 
-**Windows.** `ReaderWindows` (`App/ReaderWindows.swift`) owns the windows, and each `ReaderWindow` owns its `NSWindow` and `Reader`. Readers don't share state, except that a document open in two windows after a move is the same `PDFDocument`. A reader reaches the others through its weak `windows` reference, only to move tabs. Menu commands look up the front window's reader each time they run. Closing a window moves its named groups to one that stays; the last window is kept until the session is saved, because closing it quits the app. One window at a time owns the frame that macOS remembers (`Leaf.Reader`). The frames of the others are saved in the session.
+**Windows.** `ReaderWindows` (`App/ReaderWindows.swift`) owns the windows, and each `ReaderWindow` owns its `NSWindow` and `Reader`. Readers share only the named tab groups. A document open in two windows after a move is the same `PDFDocument`. A reader reaches the others through its weak `windows` reference, to move tabs and to find the window showing a group. Menu commands look up the front window's reader each time they run. Named groups stay when a window closes; the last window is kept until the session is saved, because closing it quits the app. One window at a time owns the frame that macOS remembers (`Leaf.Reader`). The frames of the others are saved in the session.
 
-**Groups.** The reader owns an ordinary group and an ordered array of named groups. Each `TabGroup` holds its tabs and remembers its selection. `Reader.tabs` accesses the current group. `GroupSession` handles saved paths and reading state on the import queue. The reader installs the results on the main thread.
+**Groups.** Every reader owns one ordinary group. The named groups are one list, `TabGroups`, which `ReaderWindows` gives to all of them. A group is open in at most one window at a time: choosing it elsewhere brings that window forward, because two windows can't show the same tabs with different reading positions. Each `TabGroup` holds its tabs and remembers its selection. `Reader.tabs` accesses the current group. `GroupSession` handles saved paths and reading state on the import queue. The reader installs the results on the main thread.
+
+**Library.** `ReadingHistory` is the list of opened documents, kept in Tert's own settings. `Library` shows it whenever no tab is selected and refills itself when the list changes. `CoverLayout` works out the rows, and only covers near the visible area load a picture.
+
+**Contents.** `Book.contents` starts with the PDF's outline. If there is none, `Book.findContents()` runs `HeadingFinder` once in the background and posts `Book.contentsFound`, and the reader shows the result in the side bar and the page marks.
 
 **Tabs and panes.** A `Tab` (`Tabs/Tab.swift`) is data only: one to six `Position`s (document, layout, page, point, zoom), which one is active, and a `SplitArrangement`. The reader creates `Pane` views as they are first needed, up to six, and reuses them for every tab: selecting a tab saves the current panes' positions back into the old tab (`save()`), then loads the new tab's positions into the panes (`render()`). So memory per tab is the `PDFDocument`, not a view hierarchy.
 
@@ -61,29 +72,36 @@ SettingsWindowController           a separate window, opened from Tert → Setti
 ## Layout and chrome
 
 - Frames are set by hand in `Reader+Layout.swift` (no Auto Layout), in flipped coordinates (`Design/Surface.swift` is flipped). That keeps animations simple: `animateLayout()` re-runs `place()` inside `Motion.run`, and `set(_:_:alpha:)` routes frames through `animator()` while animating.
-- **Title bar.** The window has a hidden title, a transparent title bar, full-size content and an *empty* unified `NSToolbar`. The toolbar exists only to make the title bar 52 pt tall so the traffic lights sit centered on the same line as the glass header (`Reader.barHeight = 52`). The header draws all controls itself. In full screen the toolbar is hidden (`AppDelegate.windowWillEnterFullScreen`).
-- **Pages under the glass.** Panes reach the top of the window. `applyInsets()` gives each `ReaderPDF` content insets equal to the header (and the bottom tools) so the first page starts below the header but scrolls under it. `ReaderPDF.go(to:)` corrects PDFKit ignoring those insets when jumping to a page. `ReaderPDF.spot` and `restore(_:)` save and return to the point just below the header whenever a pane reloads, changes size or gets new insets.
-- **Glass.** `Design/Glass.swift` uses `NSGlassEffectView` (Liquid Glass) on macOS 26+ and an `NSVisualEffectView` blur on macOS 14–15.
-- **Motion.** All animation helpers live in `Design/Motion.swift` and turn themselves off when Reduce Motion is on.
+- **Title bar.** The window has a hidden title, a transparent title bar, full-size content and an *empty* unified `NSToolbar`. The toolbar exists only to make the title bar 52 pt tall so the traffic lights sit centered on the same line as the header (`Reader.barHeight = 52`). The header draws all controls itself. In full screen the toolbar is hidden (`AppDelegate.windowWillEnterFullScreen`).
+- **Pages under the header.** Panes reach the top of the window. `applyInsets()` gives each `ReaderPDF` content insets equal to the header, plus room for the page control at the bottom of every pane, so the first page starts below the header but scrolls under it. `ReaderPDF.go(to:)` corrects PDFKit ignoring those insets when jumping to a page. `ReaderPDF.spot` and `restore(_:)` save and return to the point just below the header whenever a pane reloads, changes size or gets new insets.
+- **Flat and white.** One color, `NSColor.canvas`, lies behind the pages, the header and the side bar. Thin lines separate areas, and a soft gray fill shows what is selected. Pages have PDFKit's soft shadow and a thin edge drawn by `ReaderPDF`, because white pages would disappear on it. Controls over the pages sit on `Design/Floating.swift`: solid, with an outline and a small shadow. The dark appearance uses the same structure.
+- **Side bar.** `Sidebar` shows the document's contents, or its thumbnails when there is none, and then no switch. It takes space from the pages instead of covering them. In windows narrower than 800 pt it closes by itself and returns when there is room; opening it by hand overrides that. `Reader.isSidebarOpen` is the one place that decides.
+- **Page control and page marks.** There is one of each per window, and both sit on the active pane. Each view always has its open size, so opening only animates what is inside it, and its `hitTest` lets clicks through wherever nothing is drawn. `PageControlLayout` holds the control's frames, open and closed. `PageStops` picks what gets a mark: the same contents as in the side bar, or pages when a document has no contents. Above 40 entries the deepest levels are left out first. `MarkList` lays the marks out and scrolls the open list when it is taller than the pane. `PageMarks` alone decides which row is under the pointer. Small panes get no marks. `followPages()` also hands the marks the frames of the visible pages (`ReaderPDF.paper`), so each closed line has the light colors where it lies on paper (`PaperMark`).
+- **Following the page.** Scrolling or turning a page calls `followPages()`, which updates the side bar and marks once per run-loop turn. A chapter you click in either list stays marked in both (`Pane.heldEntry`) until you scroll by hand or turn the page, even if a short last chapter can't reach the top.
+- **Menus.** Every menu inside the window is a `MenuPanel`, a view of our own, so all of them look and move alike and can show drawings or a text field. `toggleMenu(under:)` opens one below a button and `openMenu(at:)` at the pointer. One is open at a time. A click outside or Escape closes it; arrow keys and Return work. Only the menu bar is `NSMenu`.
+- **Focus mode and full screen.** `changeImmersion()` lets the header, the window's buttons, the side bar and the page tools leave together and brings them back the same way. The header returns when the pointer reaches the top edge and stays while a menu is open. The page control and marks appear when the pointer comes near them.
+- **Motion.** `Design/Motion.swift` has one curve and three durations: `hover` (0.14 s) for color and small fades, `open` (0.22 s) for things that open or slide to a neighbor, `move` (0.32 s) for large areas. What opens has a way to close: `appear` and `disappear` mirror each other. When everything inside a view changes at once, `crossfade` melts the old picture into the new one. All of it turns off when Reduce Motion is on.
+- **One shape.** `Design/Shape.swift` rounds everything you can press: half its height, up to 17 points. Hover, selected and pressed are three steps of one light gray, with a very faint edge when selected.
 - **Tab bar styles.** `Preferences.tabBarStyle` picks *compact* (tabs sized to their titles) or *wide* (tabs share the whole strip). Both use `TabItem` controls built by `Reader+TabStrip.swift`. A resize updates their frames in the same layout pass. `HeaderLayout` snaps the groups to backing pixels. The icon buttons stay in fixed slots as the header moves.
 
 ## Settings
 
-`Settings/Preferences.swift` is the only place settings are read and written. Each setter posts `Preferences.didChange`. Two listeners: the Settings window (to refresh its controls) and the Reader (`Reader+Preferences.applyPreferences()`: page gaps, thumbnail gaps, tab strip). Appearance is applied directly by setting `NSApp.appearance`; it defaults to light, the white theme.
+`Settings/Preferences.swift` is the only place settings are read and written. Each setter posts `Preferences.didChange`. Two listeners: the Settings window (to refresh its controls) and the Reader (`Reader+Preferences.applyPreferences()`: page gaps, thumbnail gaps, tab strip). Remembering whether the side bar is open is the exception: it posts nothing, because it belongs to the window you changed. Appearance is applied directly by setting `NSApp.appearance`; it defaults to light, the white theme.
 
 ## Threads
 
 - Everything UI runs on the main thread.
 - File loading and conversion run on `Importer.queue` (a serial user-initiated queue); results hop back to main. `Reader.busy` counts loads in flight and drives the spinner.
-- Thumbnails render on the main thread with `PDFPage.thumbnail`, one visible page per run-loop turn so scrolling stays smooth, and are cached in an `NSCache` (16 MiB cost limit) in `Thumbnails/Previews.swift`. Recent-file previews come from QuickLookThumbnailing, which works off the main thread.
+- Thumbnails render on the main thread with `PDFPage.thumbnail`, one visible page per run-loop turn so scrolling stays smooth, and are cached in an `NSCache` (16 MiB cost limit) in `Sidebar/Previews.swift`. `Library/CoverPictures.swift` draws covers on its own queue, three at a time: PDFs with PDFKit, other formats with Quick Look.
+- `HeadingFinder.queue` looks for headings at low priority, on its own copy of the PDF, because PDFKit documents must not be read from two threads at once.
 
 ## Build
 
 - `project.yml` → `xcodegen generate` → `Tert.xcodeproj` (checked in). Sources are the whole `Tert/` folder, so new files need a regenerate, not manual project edits.
 - Deployment target macOS 14. Swift 5 mode. Ad hoc signing (`CODE_SIGN_IDENTITY: '-'`) with the hardened runtime. Bundle id `local.artush.LeafReader`, kept from the app's old name so stored settings survive (DECISIONS #10).
-- The icon is an Icon Composer bundle, `Tert/Resources/TertIcon.icon`. Its `icon.json` picks a background fill and one layer image per appearance (`fill-specializations` and `image-name-specializations`; `actool` only reads those when the plain `fill` / `image-name` keys are absent). The two images, `Panes.png` (white icon) and `Panes-Dark.png` (dark icon), are rendered by `Tools/Icon.swift` from `Brand/Emblem.swift`. The same drawing is the welcome screen's `Mark`.
+- The icon is an Icon Composer bundle, `Tert/Resources/TertIcon.icon`. Its `icon.json` picks a background fill and one layer image per appearance (`fill-specializations` and `image-name-specializations`; `actool` only reads those when the plain `fill` / `image-name` keys are absent). The two images, `Panes.png` (white icon) and `Panes-Dark.png` (dark icon), are rendered by `Tools/Icon.swift` from `Brand/Emblem.swift`. The same drawing is the library button (`Mark`).
 - `Leaf 2.xcodeproj` at the root is a stray copy ignored by git; `Build/Tert.app` is a locally built copy for daily use, also ignored.
 
 ## Permissions
 
-None beyond what a document viewer gets by default: files come from the open panel, drag and drop, or Finder (`application(_:open:)`), and Tert keeps their paths for recents and session restore. The app is not sandboxed.
+None beyond what a document viewer gets by default: files come from the open panel, drag and drop, or Finder (`application(_:open:)`), and Tert keeps their paths for the library and session restore. The app is not sandboxed.

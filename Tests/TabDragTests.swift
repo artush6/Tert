@@ -12,6 +12,8 @@ final class TabDragTests: XCTestCase {
     override func setUp() async throws {
         windows = ReaderWindows()
         first = windows.add()
+        // The drop points below assume that the pages start at the left edge.
+        first.reader.wantsSidebar = false
         first.window.contentView?.layoutSubtreeIfNeeded()
     }
 
@@ -140,7 +142,7 @@ final class TabDragTests: XCTestCase {
     func testLettingGoOutsideOpensAWindowOnTheSamePage() throws {
         try open(["a", "b"], in: reader)
         reader.pdf.go(to: try XCTUnwrap(reader.pdf.document?.page(at: 2)))
-        let title = try XCTUnwrap(reader.tabItems.last?.title)
+        let title = try XCTUnwrap(reader.tabItems.last?.titles.first)
         title.finish(at: outside, landed: false, cancelled: false)
         XCTAssertEqual(windows.all.count, 2)
         XCTAssertEqual(names(reader), [["a"]])
@@ -150,7 +152,7 @@ final class TabDragTests: XCTestCase {
 
     func testEscapeAndLandedDropsOpenNoWindow() throws {
         try open(["a", "b"], in: reader)
-        let title = try XCTUnwrap(reader.tabItems.last?.title)
+        let title = try XCTUnwrap(reader.tabItems.last?.titles.first)
         title.finish(at: outside, landed: false, cancelled: true)
         title.finish(at: outside, landed: true, cancelled: false)
         XCTAssertEqual(windows.all.count, 1)
@@ -159,7 +161,7 @@ final class TabDragTests: XCTestCase {
 
     func testTheOnlyTabMovesItsWindowInstead() throws {
         try open(["a"], in: reader)
-        try XCTUnwrap(reader.tabItems.last?.title).finish(at: outside, landed: false, cancelled: false)
+        try XCTUnwrap(reader.tabItems.last?.titles.first).finish(at: outside, landed: false, cancelled: false)
         XCTAssertEqual(windows.all.count, 1)
         XCTAssertEqual(names(reader), [["a"]])
     }

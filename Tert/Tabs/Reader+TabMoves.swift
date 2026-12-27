@@ -2,12 +2,12 @@ import AppKit
 
 /// Moving whole tabs: along the strip, into a split, and between windows.
 extension Reader {
-    /// Nothing open and nothing waiting to be opened.
-    var isEmpty: Bool { namedGroups.isEmpty && ordinaryTabs.isEmpty }
+    /// Nothing open and nothing waiting to be opened. Named groups outlive the window.
+    var isEmpty: Bool { ordinaryTabs.isEmpty && currentGroup.isEmpty }
 
     /// Without this tab the window would be empty.
     func holdsOnly(_ tab: Tab) -> Bool {
-        namedGroups.isEmpty && ordinaryTabs.pending == nil && tabs.count == 1 && tabs[0] === tab
+        currentGroup === ordinaryTabs && ordinaryTabs.pending == nil && tabs.count == 1 && tabs[0] === tab
     }
 
     /// Looks through every window, because a tab can be dragged from one to another.
@@ -57,10 +57,10 @@ extension Reader {
         if dragged === tab { return addPane(at: edge, of: side) }
         guard tab.views.count + dragged.views.count <= SplitArrangement.maximumPanes else { return }
         save()
+        Motion.crossfade(split)
         owner.close(dragged)
         tab.insert(dragged, at: edge, of: side ?? tab.active)
         render()
-        pane.appear()
     }
 
     /// The pane shows the dragged document, and the dragged tab keeps the pane's old one.

@@ -14,6 +14,9 @@ final class App: NSObject, NSApplicationDelegate {
         Preferences.appearance.apply()
         first.window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        ReadingHistory.shared.adoptEarlierFiles(recent: NSDocumentController.shared.recentDocumentURLs,
+                                                session: UserDefaults.standard.dictionary(forKey: "session") ?? [:])
+        first.reader.library.reload()
         let files = pending
         pending.removeAll()
         windows.restoreSession { [weak self] in self?.openAfterRestore(files) }

@@ -7,7 +7,8 @@ extension Reader {
             p.setGap(Preferences.pageGap)
             if p.bestFit { p.fitPage() }
         }
-        sidebar.applyGap()
+        sidebar.previews.applyGap()
         updateTabs()
+        refillMenu()
     }
 }

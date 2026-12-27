@@ -31,6 +31,13 @@ final class Tab {
         return books.map { $0.url.deletingPathExtension().lastPathComponent }.joined(separator: "  /  ")
     }
 
+    /// The name without file extensions, for menus.
+    var title: String {
+        var titles: [String] = []
+        for view in views where !titles.contains(view.book.title) { titles.append(view.book.title) }
+        return titles.joined(separator: "  /  ")
+    }
+
     /// Splits the pane at `side`. The new pane becomes the active one.
     func insert(_ position: Position, at edge: SplitEdge, of side: Int) {
         insert([position], arranged: .pane, active: 0, at: edge, of: side)

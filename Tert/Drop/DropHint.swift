@@ -1,11 +1,11 @@
 import AppKit
 
-/// The small glass label that says what letting go would do.
+/// The small floating label that says what letting go would do.
 final class DropHint: NSView {
     static let height: CGFloat = 36
     override var isFlipped: Bool { true }
 
-    private let glass = Glass()
+    private let shape = Floating()
     private let icon = NSImageView()
     private let title = label("", 13, weight: .medium, color: .ink)
     private let padding: CGFloat = 14
@@ -17,8 +17,8 @@ final class DropHint: NSView {
         icon.symbolConfiguration = .init(pointSize: 14, weight: .medium)
         icon.contentTintColor = .ink
         title.alignment = .left
-        addSubview(glass)
-        [icon, title].forEach { glass.content.addSubview($0) }
+        addSubview(shape)
+        [icon, title].forEach { shape.content.addSubview($0) }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -37,7 +37,7 @@ final class DropHint: NSView {
 
     override func layout() {
         super.layout()
-        glass.frame = bounds
+        shape.frame = bounds
         icon.frame = NSRect(x: padding, y: 8, width: iconWidth, height: 20)
         let titleStart = icon.frame.maxX + gap
         title.frame = NSRect(x: titleStart, y: 10, width: max(0, bounds.width - titleStart - padding), height: 17)

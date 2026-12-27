@@ -13,6 +13,8 @@ final class ReaderDropTests: XCTestCase {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         reader = Reader()
+        // The drop points below assume that the pages start at the left edge.
+        reader.wantsSidebar = false
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 760),
                           styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = reader
@@ -65,7 +67,7 @@ final class ReaderDropTests: XCTestCase {
         XCTAssertNil(reader.drop.hitTest(middle))
     }
 
-    func testDropOnWelcomeOpensEveryFileInOrder() throws {
+    func testDropOnLibraryOpensEveryFileInOrder() throws {
         drop([try file("a.txt"), try file("b.txt")], at: middle)
         XCTAssertEqual(names, [["a.txt"], ["b.txt"]])
     }
