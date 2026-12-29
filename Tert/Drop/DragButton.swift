@@ -14,7 +14,7 @@ final class DragButton: Button, NSDraggingSource {
 
     var cargo: () -> Cargo? = { nil }
     /// Receives the pointer's position on screen.
-    var droppedAway: ((NSPoint) -> Void)?
+    var droppedAway: (@MainActor (NSPoint) -> Void)?
 
     private var start: NSPoint?
     private var current: Cargo?

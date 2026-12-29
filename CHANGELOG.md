@@ -6,7 +6,7 @@ What changed for people using Tert, newest first. The reasons behind technical c
 
 ### New
 
-- **Anonymous reports, if you agree.** On the second launch Tert asks whether it may share which features are used and where it crashed. Nothing is sent before you answer, and never your documents, their names or what you search for. Change it in Settings, under General.
+- **Anonymous reports, if you agree.** On the second launch Tert asks whether it may share which features are used and where it crashed. Nothing is sent unless you agree, and never your documents, their names or what you search for. Change it in Settings, under General.
 
 ## 1.4.0 (2026-12-29)
 

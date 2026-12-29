@@ -56,7 +56,7 @@ final class ReaderWindows {
     // MARK: Moving a tab out
 
     /// Gives a tab its own window under the pointer, or beside its old window without a point.
-    func detach(_ tab: Tab, from reader: Reader, at point: NSPoint? = nil) {
+    @MainActor func detach(_ tab: Tab, from reader: Reader, at point: NSPoint? = nil) {
         guard let source = all.first(where: { $0.reader === reader }) else { return }
         let size = reader.full ? ReaderWindow.defaultSize : source.window.frame.size
         let frame = point.map { Self.frame(size: size, under: $0) } ?? cascade(from: source)
@@ -69,6 +69,7 @@ final class ReaderWindows {
         let new = add(frame: frame)
         new.reader.insert(tab)
         new.window.makeKeyAndOrderFront(nil)
+        UsageReporter.shared.used(.newWindow)
     }
 
     /// Puts the tab strip under the pointer and keeps the window on that screen.

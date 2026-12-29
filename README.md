@@ -131,7 +131,7 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 
 ## Privacy
 
-Your documents stay on your Mac, and there is no account. Tert goes online for two things: the daily look for a new version, and anonymous reports if you agree to them. Tert asks once, on the second launch, and sends nothing before that. The reports go to PostHog in the EU and say which features were used that day and where in the code Tert crashed. They never contain documents, their names or what you search for. Change your answer in **Settings → General**.
+Your documents stay on your Mac, and there is no account. Tert goes online for two things: the daily look for a new version, and anonymous reports if you agree to them. Reports are off until you agree; if you haven't chosen in Settings, Tert asks once, on the second launch. They go to PostHog in the EU and say which features were used that day, the versions of Tert and macOS, and where in the code Tert crashed. Each copy of Tert sends the same random number every time, which is deleted when you turn reports off. Reports never contain documents, their names or what you search for. Change your answer in **Settings → General**.
 
 ## File support
 

@@ -66,6 +66,7 @@ extension Reader {
             sharedGroups.add(destination)
             moveTab(tab, to: destination)
             switchGroup(to: destination)
+            UsageReporter.shared.used(.tabGroup)
         }
     }
 }

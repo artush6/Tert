@@ -212,6 +212,7 @@ Opening a file can also happen automatically during session restore. Even with s
 ### 38. Anonymous reports, only for people who agree (2026-12-29)
 **Why:** The owner had no way of knowing which features are used, or that Tert had crashed on someone's Mac. The code and the README promised no analytics, so it had to be the person's choice.
 **What it means:** The question comes on the second launch, when someone has decided to keep the app. Each feature counts once a day, which answers "how many use it" with as little data as possible. The error message of a crash is left out, because it can quote someone's data.
+**When it counts:** The answer counts from the moment it's given. `UsageReporter` checks it again right before sending, and a crash is dated by when it happened, so nothing from before a yes or after a no is sent. Library names from other makers are left out, because they can say something about the person.
 **No PostHog SDK:** It would be a dependency that also records screens and collects more than this. Sending one event is a small web request.
 **The key in the code is public.** It can send events, not read them.
 **Cost:** Only people who agree are counted, so the numbers are too low and not a fair sample. Crashes arrive one launch late, and names of functions are missing where the build strips them.
