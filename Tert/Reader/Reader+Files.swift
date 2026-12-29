@@ -24,6 +24,7 @@ extension Reader {
 
     /// The placement applies to the first file. The others open as tabs after it.
     func open(_ urls: [URL], placement: FilePlacement = .newTab()) {
+        if !urls.isEmpty { UsageReporter.shared.used(.openFile) }
         open(urls, in: currentGroup, placement: placement)
     }
 

@@ -44,6 +44,7 @@ extension Reader {
         }
         sharedGroups.add(destination)
         switchGroup(to: destination)
+        UsageReporter.shared.used(.tabGroup)
     }
 
     func moveTab(_ item: Tab, to destination: TabGroup) {

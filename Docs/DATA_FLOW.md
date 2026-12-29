@@ -56,6 +56,16 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 
 Eight seconds after launch and then every hour, `UpdateChecker.checkIfDue()` looks at the setting and the time of the last answer. Once a day it downloads one public file, `Tert/Resources/Info.plist` on `main`, from raw.githubusercontent.com. GitHub sees what any web server sees: the IP address, and `Tert/<version>` as the name of the app. No identifier and nothing about documents is sent. A higher version is stored and offered until it is installed. A failed check changes nothing that is stored and is tried again an hour later. **Download** opens `releases/latest/download/Tert.dmg` in the browser.
 
+## Anonymous reports
+
+Only if the person agreed. The code is in `Tert/Usage/`.
+
+1. On the second launch `UsagePrompt` asks once: **Share** or **Don’t Share**. Until **Share** is chosen, nothing is sent. **Settings → General** changes the answer later.
+2. `UsageReporter.start()` runs at launch and sends `app_used`. Each feature in `UsageFeature` sends `feature_used` (such as `split` or `library`). Each goes out at most once a day; one that didn't arrive is tried again the next time it's used.
+3. macOS writes a crash report to `~/Library/Logs/DiagnosticReports` when an app crashes. Five seconds after the next launch, `CrashReport` reads the ones for Tert written since the last look, and sends the kind of crash and the names of the functions, as `$exception`.
+4. Every event also carries a random number for this copy of the app, the app's version and the macOS version. Documents, their names and folders, and searches are never sent. The events go to PostHog's servers in the EU, which are set not to keep the IP address.
+5. Choosing not to share deletes the random number and what was remembered.
+
 ## What is stored
 
 ### UserDefaults (`local.artush.LeafReader`)
@@ -69,6 +79,11 @@ Eight seconds after launch and then every hour, `UpdateChecker.checkIfDue()` loo
 | `pageGap` | Double | `Preferences` | Points between pages: 8, 24 (default) or 48 |
 | `previewGap` | Double | `Preferences` | Points between thumbnails: 4, 14 (default) or 28 |
 | `checkForUpdates` | Bool | `Preferences` | Look for a new version once a day (default on) |
+| `sharesUsage` | Bool | `UsageReporter` | Share anonymous reports: yes or no. Missing until the person has answered |
+| `launchedBefore` | Bool | `UsageReporter` | Whether this copy was opened before; the question waits for the second launch |
+| `usageID` | String | `UsageReporter` | The random number sent with reports. Deleted when sharing is turned off |
+| `usageLastSent` | Dictionary | `UsageReporter` | The day each feature was last reported |
+| `crashesSentUntil` | Date | `UsageReporter` | Date of the last crash report that was sent |
 | `lastUpdateCheck` | Date | `UpdateChecker.swift` | When GitHub last answered |
 | `latestVersion` | String | `UpdateChecker.swift` | The version it published then |
 | `sidebarOpen` | Bool | `Preferences` | Whether the side bar was last open or closed by hand (default open). Used by new windows. Closing by itself in a narrow window doesn't change it |

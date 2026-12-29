@@ -8,6 +8,7 @@ final class SettingsWindowController: NSWindowController {
     private let restore = NSSwitch()
     private let updates = UpdateRow(.shared)
     private let checksForUpdates = NSSwitch()
+    private let sharesUsage = NSSwitch()
     private let cards = TabBarStyle.allCases.map(TabStyleCard.init)
     private let layoutPicker = Segments(ReadingLayout.allCases.map(\.rawValue), pictures: ReadingLayout.allCases.map { style in
         let picture = ReadingLayoutIcon.image(style)
@@ -47,6 +48,7 @@ final class SettingsWindowController: NSWindowController {
         let general = SettingsGroup()
         general.addRow("Appearance", appearance, width: 210)
         general.addRow("Reopen tabs from last time", restore, width: restore.fittingSize.width)
+        general.addRow("Share anonymous usage and crash reports", sharesUsage, width: sharesUsage.fittingSize.width)
         place(general)
 
         section("Tab Bar")
@@ -79,6 +81,9 @@ final class SettingsWindowController: NSWindowController {
         restore.action = #selector(toggleRestore)
         checksForUpdates.target = self
         checksForUpdates.action = #selector(toggleUpdateChecks)
+        sharesUsage.target = self
+        sharesUsage.action = #selector(toggleUsage)
+        sharesUsage.toolTip = "Which features are used and where Tert crashed. Never your documents or their names."
         layoutPicker.change = { Preferences.defaultLayout = ReadingLayout.allCases[$0] }
         pageSpacing.change = { Preferences.pageGap = Preferences.pageGaps[$0].1 }
         thumbSpacing.change = { Preferences.previewGap = Preferences.previewGaps[$0].1 }
@@ -100,6 +105,8 @@ final class SettingsWindowController: NSWindowController {
         UpdateChecker.shared.checkIfDue()
     }
 
+    @objc private func toggleUsage() { Preferences.sharesUsage = sharesUsage.state == .on }
+
     /// Shows the stored values, including changes made elsewhere (the layout menu's spacing).
     @objc private func refresh() {
         for card in cards {
@@ -109,6 +116,7 @@ final class SettingsWindowController: NSWindowController {
         appearance.select(AppearanceChoice.allCases.firstIndex(of: Preferences.appearance) ?? 0, animated: false)
         restore.state = Preferences.restoreTabs ? .on : .off
         checksForUpdates.state = Preferences.checkForUpdates ? .on : .off
+        sharesUsage.state = Preferences.sharesUsage ? .on : .off
         updates.refresh()
         layoutPicker.select(ReadingLayout.allCases.firstIndex(of: Preferences.defaultLayout) ?? 0, animated: false)
         pageSpacing.select(Preferences.pageGaps.firstIndex { $0.1 == Preferences.pageGap } ?? 1, animated: false)

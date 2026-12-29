@@ -61,6 +61,7 @@ extension Reader {
         owner.close(dragged)
         tab.insert(dragged, at: edge, of: side ?? tab.active)
         render()
+        UsageReporter.shared.used(.split)
     }
 
     /// The pane shows the dragged document, and the dragged tab keeps the pane's old one.

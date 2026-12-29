@@ -123,10 +123,15 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 
 - **Appearance**: light (the default white theme), dark, or follow the system.
 - **Reopen tabs from last time**: on by default. At launch Tert reopens the windows and tabs you had open when you quit, on the same pages, with the same layouts and splits. Files that were moved or deleted are skipped.
+- **Share anonymous usage and crash reports**: off until you agree. See [Privacy](#privacy).
 - **Tab bar**: *Compact* sizes each tab to its title; *Wide* lets the tabs share the whole bar.
 - **Layout for new tabs**: the layout a newly opened document starts in.
 - **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The space between pages is under the Layout button as well.
 - **Updates**: whether there is a new version, and **Check once a day**, on by default. See [Install](#install).
+
+## Privacy
+
+Your documents stay on your Mac, and there is no account. Tert goes online for two things: the daily look for a new version, and anonymous reports if you agree to them. Tert asks once, on the second launch, and sends nothing before that. The reports go to PostHog in the EU and say which features were used that day and where in the code Tert crashed. They never contain documents, their names or what you search for. Change your answer in **Settings → General**.
 
 ## File support
 

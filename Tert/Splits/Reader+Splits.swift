@@ -90,6 +90,7 @@ extension Reader {
             guard tab.views.indices.contains(target) else { return }
             tab.insert(position ?? tab.views[target], at: edge, of: target)
         }
+        UsageReporter.shared.used(.split)
     }
 
     func closePane(_ side: Int) { change { $0.remove(side) } }

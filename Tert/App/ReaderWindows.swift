@@ -25,9 +25,10 @@ final class ReaderWindows {
         return added
     }
 
-    func openEmpty() {
+    @MainActor func openEmpty() {
         let frame = current.map { cascade(from: $0) }
         add(frame: frame).window.makeKeyAndOrderFront(nil)
+        UsageReporter.shared.used(.newWindow)
     }
 
     /// The window that has a group on screen.

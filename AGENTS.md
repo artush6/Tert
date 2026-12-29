@@ -1,6 +1,6 @@
 # Tert: rules for coding agents
 
-Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, a side bar with contents and thumbnails, and a library of every document you opened. No required third-party dependencies, no backend. The only network request is the daily look for a new version. LaTeX previews can use a locally installed pdfLaTeX.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, a side bar with contents and thumbnails, and a library of every document you opened. No required third-party dependencies, no backend. It goes online only for the daily look for a new version and, for people who agreed, anonymous usage and crash reports. LaTeX previews can use a locally installed pdfLaTeX.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -105,11 +105,12 @@ Tert/
   Library/      The library: covers of recent, pinned and grouped-by-folder documents, find, and ReadingHistory (what was opened)
   Settings/     Preferences (every stored setting) and the Settings window
   Updates/      Looking for a new version on GitHub, and the row in Settings that offers it
+  Usage/        Anonymous usage and crash reports, off until the person agrees: what is sent, and the question
   Import/       Turning files into PDFDocuments (Importer, EPUB, LaTeX) and finding their contents (outline or headings); no UI
   Design/       Shared look and feel: colors, motion, shape, floating shapes, buttons, panels, menus
   Brand/        The split-page mark (Emblem) and its header icon (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          Reader, library, headings, layout, controls, contents, zoom, reading position, split, drop, tab group, windows, icon, update and LaTeX tests plus the EPUB fixture
+Tests/          Reader, library, headings, layout, controls, contents, zoom, reading position, split, drop, tab group, windows, icon, update, usage and LaTeX tests plus the EPUB fixture
 Tools/          Icon renderer, sample-PDF generator, release script and the picture in its disk image (not part of the app)
 Docs/           These docs and the README screenshot
 CHANGELOG.md    What changed for users in each version
@@ -125,6 +126,7 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 - **Anything about several windows** goes in `App/ReaderWindows.swift`. A `Reader` only knows its own window, and reaches others through `windows`.
 - **A new setting**: add a property to `Settings/Preferences.swift`, a row in `Settings/SettingsWindowController.swift`, and react in `Reader/Reader+Preferences.swift`. Never read `UserDefaults` for a setting anywhere else.
 - **A reusable control or visual primitive** goes in `Design/`. Feature-specific views stay in their feature folder.
+- **Counting a feature**: a case in `Usage/UsageFeature.swift`, and `UsageReporter.shared.used(…)` where the feature starts. Never put a name, a path or text in an event.
 - **A new file format** goes in `Import/` and must not touch AppKit views.
 
 ## File rules

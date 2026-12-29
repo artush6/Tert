@@ -208,3 +208,13 @@ Opening a file can also happen automatically during session restore. Even with s
 **Cost:** People have to choose Open Anyway once, and some will stop there.
 **Kept:** The bundle id from #10. Notarization accepts it, and changing it needs the migration described there.
 **Reconsider if:** There is an account. Then remove the explanation from the README and the website.
+
+### 38. Anonymous reports, only for people who agree (2026-12-29)
+**Why:** The owner had no way of knowing which features are used, or that Tert had crashed on someone's Mac. The code and the README promised no analytics, so it had to be the person's choice.
+**What it means:** The question comes on the second launch, when someone has decided to keep the app. Each feature counts once a day, which answers "how many use it" with as little data as possible. The error message of a crash is left out, because it can quote someone's data.
+**No PostHog SDK:** It would be a dependency that also records screens and collects more than this. Sending one event is a small web request.
+**The key in the code is public.** It can send events, not read them.
+**Cost:** Only people who agree are counted, so the numbers are too low and not a fair sample. Crashes arrive one launch late, and names of functions are missing where the build strips them.
+**Kept in step:** `UsageReporter` and `CrashReport` are nearly the same in Pasteds, Tert and Stashed. A fix in one belongs in the others.
+**Don't undo by mistake:** Off is the default. Turning it on without asking would break the promise in the README.
+**Reconsider if:** Almost nobody agrees, or PostHog stops being free at this size.

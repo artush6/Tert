@@ -21,6 +21,9 @@ final class App: NSObject, NSApplicationDelegate {
         pending.removeAll()
         windows.restoreSession { [weak self] in self?.openAfterRestore(files) }
         UpdateChecker.shared.start()
+        UsageReporter.shared.start()
+        // After launch has finished: the question waits for an answer.
+        DispatchQueue.main.async { UsagePrompt.askIfNeeded() }
     }
 
     /// A file that came back with the session is selected, not opened a second time.

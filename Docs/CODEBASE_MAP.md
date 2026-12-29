@@ -125,6 +125,15 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `TabStyleCard.swift` | The clickable miniature of a tab bar style |
 | `TabBarStyle.swift` | The `compact` / `wide` enum |
 
+### Usage/
+
+| File | What it does |
+|---|---|
+| `UsageReporter.swift` | Anonymous reports, off until the person agrees: when to send, what is in an event, and forgetting it all |
+| `UsageFeature.swift` | The features that are counted |
+| `CrashReport.swift` | Takes the kind of crash and the function names out of a macOS crash report, and nothing else |
+| `UsagePrompt.swift` | The question on the second launch |
+
 ### Updates/
 | File | What it does |
 |---|---|
@@ -187,6 +196,7 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Tests/LaTeXTests.swift` | Source fallback and size limits, plus project isolation and rendering when pdfLaTeX is installed |
 | `Tests/TertTests.swift` | Split and restore, two files and the library, floating controls, imports, EPUB order |
 | `Tests/UpdateTests.swift` | Comparing versions, what stays on offer, and that the published version is the app's own. No network |
+| `Tests/UsageTests.swift` | What is taken from a crash report, and that nothing is sent before a yes or after a no. No network |
 | `Tests/LibraryTests.swift` | The reading history, cover layout, pins, folders and find |
 | `Tests/HeadingFinderTests.swift` | Which lines count as headings, and which don't |
 | `Tools/Icon.swift` | Renders the icon's two layer images (`Panes.png`, `Panes-Dark.png`) from the emblem; the icon's pane colors live here |

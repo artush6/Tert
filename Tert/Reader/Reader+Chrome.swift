@@ -8,7 +8,10 @@ extension Reader {
         let show = !isSidebarOpen
         focused = false
         setSidebar(open: show)
-        if show { prepareSidebar() }
+        if show {
+            prepareSidebar()
+            UsageReporter.shared.used(.sidebar)
+        }
         sync(animated: true)
     }
 
@@ -94,6 +97,7 @@ extension Reader {
             sync()
             root.window?.makeFirstResponder(pdf)
         } else {
+            UsageReporter.shared.used(.find)
             isClosingSearch = false
             searchBar.isHidden = false
             sync()

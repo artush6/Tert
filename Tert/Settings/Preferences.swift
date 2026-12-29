@@ -37,6 +37,11 @@ enum Preferences {
         get { store.object(forKey: "checkForUpdates") as? Bool ?? true }
         set { store.set(newValue, forKey: "checkForUpdates"); changed() }
     }
+    /// Share anonymous usage and crash reports. Kept by `UsageReporter`, which also forgets the anonymous ID when it's off.
+    @MainActor static var sharesUsage: Bool {
+        get { UsageReporter.shared.isOn }
+        set { UsageReporter.shared.setSharing(newValue); changed() }
+    }
     /// Compact or wide tab bar. Key `tabBarStyle`.
     static var tabBarStyle: TabBarStyle {
         get { store.string(forKey: "tabBarStyle").flatMap(TabBarStyle.init) ?? .compact }

@@ -11,7 +11,10 @@ extension Reader {
         library.reload()
     }
 
-    func showLibrary() { select(nil) }
+    func showLibrary() {
+        UsageReporter.shared.used(.library)
+        select(nil)
+    }
 
     /// Back to the tab that was open before.
     func leaveLibrary() {

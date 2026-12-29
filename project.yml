@@ -24,8 +24,8 @@ targets:
       properties:
         # The only place the version is written. Installed copies read it from Info.plist on main,
         # so raise it together with publishing a release. See Docs/DECISIONS.md #36.
-        CFBundleShortVersionString: '1.4.0'
-        CFBundleVersion: '5'
+        CFBundleShortVersionString: '1.5.0'
+        CFBundleVersion: '6'
         LSApplicationCategoryType: public.app-category.productivity
         NSPrincipalClass: NSApplication
         NSHighResolutionCapable: true
