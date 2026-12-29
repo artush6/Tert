@@ -74,7 +74,7 @@ final class TabItem {
         }
         title.cargo = { .init(type: DropPayload.tabType, value: tab.id.uuidString, image: TabPreview.title(tab.name),
                               imageAway: { TabPreview.window(tab) }) }
-        title.droppedAway = { [weak reader] point in
+        title.droppedAway = { @MainActor [weak reader] point in
             if let reader { reader.windows?.detach(tab, from: reader, at: point) }
         }
         title.context = { [weak reader] point in

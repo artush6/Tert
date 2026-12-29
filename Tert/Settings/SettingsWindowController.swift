@@ -83,7 +83,7 @@ final class SettingsWindowController: NSWindowController {
         checksForUpdates.action = #selector(toggleUpdateChecks)
         sharesUsage.target = self
         sharesUsage.action = #selector(toggleUsage)
-        sharesUsage.toolTip = "Which features are used and where Tert crashed. Never your documents or their names."
+        sharesUsage.toolTip = "Which features are used and where Tert crashed, with a random number. Never your documents or their names."
         layoutPicker.change = { Preferences.defaultLayout = ReadingLayout.allCases[$0] }
         pageSpacing.change = { Preferences.pageGap = Preferences.pageGaps[$0].1 }
         thumbSpacing.change = { Preferences.previewGap = Preferences.previewGaps[$0].1 }

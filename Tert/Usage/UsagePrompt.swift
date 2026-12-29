@@ -10,7 +10,7 @@ enum UsagePrompt {
         alert.messageText = "Help improve Tert?"
         alert.informativeText = """
         Tert can send anonymous reports: which features you use on which day, your versions of Tert and macOS, \
-        and where in its code it crashed. Each copy has its own random number. \
+        and where in its code it crashed. They carry a random number, not your name. \
         Never your documents, their names or anything you search for. You can change this in Settings.
         """
         alert.addButton(withTitle: "Share")

@@ -62,7 +62,7 @@ Only if the person agreed. The code is in `Tert/Usage/`.
 
 1. On the second launch `UsagePrompt` asks once: **Share** or **Don’t Share**. Until **Share** is chosen, nothing is sent. **Settings → General** changes the answer later.
 2. `UsageReporter.start()` runs at launch and sends `app_used`. Each feature in `UsageFeature` sends `feature_used` (such as `split` or `library`). Each goes out at most once a day; one that didn't arrive is tried again the next time it's used.
-3. macOS writes a crash report to `~/Library/Logs/DiagnosticReports` when an app crashes. Five seconds after the next launch, `CrashReport` picks the crashes of Tert that happened since the last look (by the time in the report, not the file's date), and sends the kind of crash and the names of the functions, as `$exception`. Libraries that come from neither Apple nor Tert are sent as "other library".
+3. macOS writes a crash report to `~/Library/Logs/DiagnosticReports` when an app crashes. Five seconds after the next launch, `CrashReport` picks the crashes of Tert that happened after the person agreed (by the time in the report) and whose file is newer than the last one sent, and sends the kind of crash and the names of the functions, as `$exception`. Libraries that come from neither Apple nor Tert are sent as "other library".
 4. Turning sharing off stops everything that hasn't left yet, also in another open copy of Tert. A report already on its way can't be called back.
 4. Every event also carries a random number for this copy of the app, the app's version and the macOS version. Documents, their names and folders, and searches are never sent. The events go to PostHog's servers in the EU, which are set not to keep the IP address.
 5. Choosing not to share deletes the random number and what was remembered.
@@ -82,9 +82,10 @@ Only if the person agreed. The code is in `Tert/Usage/`.
 | `checkForUpdates` | Bool | `Preferences` | Look for a new version once a day (default on) |
 | `sharesUsage` | Bool | `UsageReporter` | Share anonymous reports: yes or no. Missing until the person has answered |
 | `launchedBefore` | Bool | `UsageReporter` | Whether this copy was opened before; the question waits for the second launch |
-| `usageID` | String | `UsageReporter` | The random number sent with reports. Deleted when sharing is turned off |
+| `usageID` | String | `UsageReporter` | The random number sent with reports. New after every yes, deleted when sharing is turned off |
 | `usageLastSent` | Dictionary | `UsageReporter` | The day each feature was last reported |
-| `crashesSentUntil` | Date | `UsageReporter` | When the last crash that was sent happened |
+| `sharesUsageSince` | Date | `UsageReporter` | When the person last agreed; crashes from before it are never sent |
+| `crashesSentUntil` | Date | `UsageReporter` | Date of the last crash file that was sent |
 | `lastUpdateCheck` | Date | `UpdateChecker.swift` | When GitHub last answered |
 | `latestVersion` | String | `UpdateChecker.swift` | The version it published then |
 | `sidebarOpen` | Bool | `Preferences` | Whether the side bar was last open or closed by hand (default open). Used by new windows. Closing by itself in a narrow window doesn't change it |

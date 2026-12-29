@@ -97,9 +97,9 @@ extension Reader {
     func movePane(_ side: Int, to edge: SplitEdge, of target: Int) { change { $0.move(side, to: edge, of: target) } }
     func swapPanes(_ side: Int, _ other: Int) { change { $0.swap(side, with: other) } }
     func arrange(_ arrangement: SplitArrangement) {
-        let wasSplit = tab?.isSplit == true
+        let panesBefore = tab?.views.count ?? 0
         change { $0.arrange(arrangement) }
-        if !wasSplit, tab?.isSplit == true { UsageReporter.shared.used(.split) }
+        if let tab, tab.views.count > panesBefore { UsageReporter.shared.used(.split) }
     }
 
     /// Closes every other pane, keeping this one's reading position.
