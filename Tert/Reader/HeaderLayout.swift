@@ -19,8 +19,10 @@ struct HeaderLayout {
     let libraryControl: CGRect
     /// Layout, Split, Find and Focus, inside `actions`.
     let actionButtons: [CGRect]
+    /// At the right end, only while there is a new version. The actions move over for it.
+    let update: CGRect?
 
-    init(width: CGFloat, leadingInset: CGFloat, libraryWidth: CGFloat = 66, backingScale: CGFloat) {
+    init(width: CGFloat, leadingInset: CGFloat, libraryWidth: CGFloat = 66, showsUpdate: Bool = false, backingScale: CGFloat) {
         func aligned(_ value: CGFloat) -> CGFloat {
             (value * backingScale).rounded() / backingScale
         }
@@ -41,7 +43,10 @@ struct HeaderLayout {
         actionButtons = row(Array(repeating: Self.iconWidth, count: 4))
         let actionsWidth = actionButtons.last?.maxX ?? 0
         navigation = group(at: aligned(leadingInset), width: libraryControl.maxX)
-        actions = group(at: aligned(width - Self.margin - actionsWidth), width: actionsWidth)
+        let end = width - Self.margin
+        update = showsUpdate ? group(at: aligned(end - Self.iconWidth), width: Self.iconWidth) : nil
+        let updateRoom = showsUpdate ? Self.iconWidth + Self.gap : 0
+        actions = group(at: aligned(end - updateRoom - actionsWidth), width: actionsWidth)
         let start = navigation.maxX + 10
         let available = max(0, actions.minX - 16 - start)
         tabs = group(at: start, width: available)

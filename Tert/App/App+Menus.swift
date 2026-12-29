@@ -2,7 +2,7 @@ import AppKit
 
 /// The menu bar. Every command calls into the front window's reader; shortcuts are listed in the README.
 extension App {
-    func menus() {
+    @MainActor func menus() {
         let bar = NSMenu()
         func menu(_ title: String) -> NSMenu {
             let m = NSMenu(title: title)
@@ -11,6 +11,7 @@ extension App {
         }
         let app = menu("Tert")
         app.addItem(withTitle: "About Tert", action: #selector(NSApp.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        addUpdateItem(to: app)
         app.addItem(.separator())
         app.option("Settings…", ",") { SettingsWindowController.shared.show() }
         app.addItem(.separator())

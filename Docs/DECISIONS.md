@@ -194,3 +194,17 @@ Opening a file can also happen automatically during session restore. Even with s
 **Why:** The controls became capsules with round corners (`Design/Shape.swift`), and the icon still had the nearly square panes of #11. The owner asked for an icon that matches. The corner radius in `drawEmblem` went from 6.5 to 16, in a box of 100. Everything else in #11 still holds: two equal solid panes, the same colors, a light and a dark version.
 **Alternatives:** Seven versions were compared at Dock, Finder and header size. Full capsules look like a pause button. Round outer corners with tight inner ones look like a coffee bean when small.
 **Don't undo by mistake:** The radius is a share of the mark, not points, so it doesn't follow `Shape.cornerLimit`. After changing it, run the icon command in AGENTS.md, or the app icon and the header mark will differ.
+
+### 36. Updates are offered, never installed (2026-12-29)
+**Why:** The owner wanted the same as in Pasteds: no update server, no framework such as Sparkle, no signing key to look after, and nothing that runs code from the internet. Tert reads one public file, `Tert/Resources/Info.plist` on `main`, and the person downloads the disk image as they did the first time.
+**How it behaves:** The version used to be in two places that disagreed (`MARKETING_VERSION` said 1.3.0, Info.plist 1.1). It is now written once, under `info` in `project.yml`, and XcodeGen puts it in Info.plist. The app uses that file as it is, because Xcode drops the version from it when it generates one. `UpdateTests` checks that both agree.
+**Different from Pasteds:** An offer survives a failed check. The header shows an icon without words (#31), and nothing when there is no update.
+**Cost:** Pushing a higher version to `main` announces it, also when there is no download yet. People have to replace the app by hand.
+**Don't undo by mistake:** Info.plist must stay at that path on `main`, and the disk image must be called `Tert.dmg`, or installed copies stop finding updates.
+**Reconsider if:** The app is notarized and people want updates to install by themselves.
+
+### 37. Released before it is notarized (2026-12-29)
+**Why:** Notarization needs a paid Apple Developer account. `Tools/release.sh` signs and notarizes as soon as both variables in RELEASING.md are set, and refuses when only one is.
+**Cost:** People have to choose Open Anyway once, and some will stop there.
+**Kept:** The bundle id from #10. Notarization accepts it, and changing it needs the migration described there.
+**Reconsider if:** There is an account. Then remove the explanation from the README and the website.

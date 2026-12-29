@@ -7,8 +7,6 @@ settings:
   CODE_SIGN_IDENTITY: '-'
   CODE_SIGN_STYLE: Manual
   ENABLE_HARDENED_RUNTIME: YES
-  MARKETING_VERSION: 1.3.0
-  CURRENT_PROJECT_VERSION: '4'
   GENERATE_INFOPLIST_FILE: YES
 targets:
   Tert:
@@ -19,11 +17,15 @@ targets:
       # Kept from the old name (Leaf) so settings, pins, open tabs and recents survive. See Docs/DECISIONS.md.
       PRODUCT_BUNDLE_IDENTIFIER: local.artush.LeafReader
       ASSETCATALOG_COMPILER_APPICON_NAME: TertIcon
+      # Info.plist below is complete. Letting Xcode generate one would drop its version.
+      GENERATE_INFOPLIST_FILE: NO
     info:
       path: Tert/Resources/Info.plist
       properties:
-        CFBundleVersion: '2'
-        CFBundleShortVersionString: '1.1'
+        # The only place the version is written. Installed copies read it from Info.plist on main,
+        # so raise it together with publishing a release. See Docs/DECISIONS.md #36.
+        CFBundleShortVersionString: '1.4.0'
+        CFBundleVersion: '5'
         LSApplicationCategoryType: public.app-category.productivity
         NSPrincipalClass: NSApplication
         NSHighResolutionCapable: true

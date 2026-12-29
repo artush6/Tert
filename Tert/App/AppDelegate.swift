@@ -20,6 +20,7 @@ final class App: NSObject, NSApplicationDelegate {
         let files = pending
         pending.removeAll()
         windows.restoreSession { [weak self] in self?.openAfterRestore(files) }
+        UpdateChecker.shared.start()
     }
 
     /// A file that came back with the session is selected, not opened a second time.

@@ -1,11 +1,13 @@
 import AppKit
 
-/// The Settings window (⌘,): General, Tab Bar and Reading. Every control writes to
+/// The Settings window (⌘,): General, Tab Bar, Reading and Updates. Every control writes to
 /// `Preferences`, which tells the reader to apply the change right away.
 final class SettingsWindowController: NSWindowController {
     static let shared = SettingsWindowController()
     private let appearance = Segments(AppearanceChoice.allCases.map(\.title))
     private let restore = NSSwitch()
+    private let updates = UpdateRow(.shared)
+    private let checksForUpdates = NSSwitch()
     private let cards = TabBarStyle.allCases.map(TabStyleCard.init)
     private let layoutPicker = Segments(ReadingLayout.allCases.map(\.rawValue), pictures: ReadingLayout.allCases.map { style in
         let picture = ReadingLayoutIcon.image(style)
@@ -63,12 +65,20 @@ final class SettingsWindowController: NSWindowController {
         reading.addRow("Space between thumbnails", thumbSpacing, width: 210)
         place(reading)
 
+        section("Updates")
+        let versions = SettingsGroup()
+        versions.addRow(updates)
+        versions.addRow("Check once a day", checksForUpdates, width: checksForUpdates.fittingSize.width)
+        place(versions)
+
         window.setContentSize(NSSize(width: width, height: y + 2))
         window.contentView = root
 
         appearance.change = { Preferences.appearance = AppearanceChoice.allCases[$0] }
         restore.target = self
         restore.action = #selector(toggleRestore)
+        checksForUpdates.target = self
+        checksForUpdates.action = #selector(toggleUpdateChecks)
         layoutPicker.change = { Preferences.defaultLayout = ReadingLayout.allCases[$0] }
         pageSpacing.change = { Preferences.pageGap = Preferences.pageGaps[$0].1 }
         thumbSpacing.change = { Preferences.previewGap = Preferences.previewGaps[$0].1 }
@@ -85,6 +95,11 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func toggleRestore() { Preferences.restoreTabs = restore.state == .on }
 
+    @objc private func toggleUpdateChecks() {
+        Preferences.checkForUpdates = checksForUpdates.state == .on
+        UpdateChecker.shared.checkIfDue()
+    }
+
     /// Shows the stored values, including changes made elsewhere (the layout menu's spacing).
     @objc private func refresh() {
         for card in cards {
@@ -93,6 +108,8 @@ final class SettingsWindowController: NSWindowController {
         }
         appearance.select(AppearanceChoice.allCases.firstIndex(of: Preferences.appearance) ?? 0, animated: false)
         restore.state = Preferences.restoreTabs ? .on : .off
+        checksForUpdates.state = Preferences.checkForUpdates ? .on : .off
+        updates.refresh()
         layoutPicker.select(ReadingLayout.allCases.firstIndex(of: Preferences.defaultLayout) ?? 0, animated: false)
         pageSpacing.select(Preferences.pageGaps.firstIndex { $0.1 == Preferences.pageGap } ?? 1, animated: false)
         thumbSpacing.select(Preferences.previewGaps.firstIndex { $0.1 == Preferences.previewGap } ?? 1, animated: false)

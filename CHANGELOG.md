@@ -2,10 +2,12 @@
 
 What changed for people using Tert, newest first. The reasons behind technical choices are in [Docs/DECISIONS.md](Docs/DECISIONS.md). Changes before 1.2.0 are in the Git history.
 
-## Unreleased
+## 1.4.0 (2026-12-29)
 
 ### New
 
+- **A download.** Tert comes as a disk image for Apple silicon and Intel, so you no longer need Xcode.
+- **Update checks.** Once a day Tert looks on GitHub for a new version. A small button appears at the top right when there is one, and Settings has the download. Nothing installs by itself, and you can turn the check off.
 - **A flat, white look.** One white surface with thin lines instead of glass, and the paper lies on it with a soft shadow. What is selected has a very light gray fill, and everything you can press has the same shape. The dark appearance follows the same design.
 - **The library.** Every document you open is kept with its cover, newest first. Pin, find by name, or browse by folder. It replaces the welcome screen, and your history no longer depends on the list macOS keeps.
 - **Contents in the side bar.** Chapters, with the current one marked as you read. When a PDF has no contents list, Tert finds the headings in its text. That covers documents exported from chat assistants, and exercise sheets.

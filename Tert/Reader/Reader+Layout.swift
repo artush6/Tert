@@ -116,6 +116,7 @@ extension Reader {
 
     var headerLayout: HeaderLayout {
         HeaderLayout(width: root.bounds.width, leadingInset: leadingInset, libraryWidth: libraryControl.preferredWidth,
+                     showsUpdate: UpdateChecker.shared.newVersion != nil,
                      backingScale: root.window?.backingScaleFactor ?? 1)
     }
 
@@ -126,6 +127,8 @@ extension Reader {
         for (button, frame) in zip([mode, divide, findButton, focus], layout.actionButtons) { button.frame = frame }
         showPages.frame = layout.sideBarButton
         libraryControl.frame = layout.libraryControl
+        updateButton.isHidden = layout.update == nil
+        if let frame = layout.update { updateButton.frame = frame }
 
         let room = layout.stripRoom
         let resized = room != builtStripRoom

@@ -39,6 +39,8 @@ final class Reader: NSViewController, NSTextFieldDelegate {
     let mode = Button(ReadingLayout.vertical.symbol, "Page Layout")
     let divide = Button("rectangle.split.2x1", "Split  ⌘D")
     let focus = Button("arrow.up.left.and.arrow.down.right", "Focus  ⇧⌘F   ·   Esc to leave")
+    /// Hidden until there is a new version.
+    let updateButton = Button("arrow.down.circle", "")
     let searchBar = Floating()
     let search = NSTextField()
     let searchNext = Button("chevron.down", "Next Match  ⌘G")
@@ -121,6 +123,7 @@ final class Reader: NSViewController, NSTextFieldDelegate {
         NotificationCenter.default.addObserver(forName: Preferences.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.applyPreferences()
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(showUpdate), name: UpdateChecker.didChange, object: nil)
         NotificationCenter.default.addObserver(forName: Book.contentsFound, object: nil, queue: .main) { [weak self] note in
             guard let self, let book = self.activeBook, note.object as? Book === book else { return }
             self.sidebar.showContents(of: book)

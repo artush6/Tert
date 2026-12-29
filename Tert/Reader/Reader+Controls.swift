@@ -20,7 +20,10 @@ extension Reader {
             button.isQuiet = true
             viewGroup.addSubview(button)
         }
-        [navGroup, tabGroup, viewGroup].forEach { header.addSubview($0) }
+        [navGroup, tabGroup, viewGroup, updateButton].forEach { header.addSubview($0) }
+        updateButton.isQuiet = true
+        updateButton.invoke = { SettingsWindowController.shared.show() }
+        showUpdate()
         home.invoke = { [weak self] in
             guard let self else { return }
             if self.tab == nil { self.leaveLibrary() } else { self.showLibrary() }
@@ -61,6 +64,13 @@ extension Reader {
             self.toggleMenu(under: self.divide, width: 276) { [weak self] in self?.fillSplitMenu($0) }
         }
         focus.invoke = { [weak self] in self?.toggleFocus() }
+    }
+
+    @objc func showUpdate() {
+        let name = UpdateChecker.shared.newVersion.map { "Tert \($0) is available" } ?? ""
+        updateButton.toolTip = name
+        updateButton.setAccessibilityLabel(name)
+        root.needsLayout = true
     }
 
     func setUpFind() {

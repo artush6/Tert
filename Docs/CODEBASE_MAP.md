@@ -119,11 +119,19 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | File | What it does |
 |---|---|
 | `Preferences.swift` | Every stored setting, with defaults; posts `didChange`. Also `AppearanceChoice` |
-| `SettingsWindowController.swift` | The Settings window: General, Tab Bar, Reading sections |
+| `SettingsWindowController.swift` | The Settings window: General, Tab Bar, Reading and Updates sections |
 | `SettingsGroup.swift` | A rounded panel of labelled rows |
 | `Segments.swift` | A row of choices, words or pictures, with a knob that slides |
 | `TabStyleCard.swift` | The clickable miniature of a tab bar style |
 | `TabBarStyle.swift` | The `compact` / `wide` enum |
+
+### Updates/
+| File | What it does |
+|---|---|
+| `UpdateChecker.swift` | Asks GitHub for the published version once a day, remembers the answer, opens the download |
+| `AppVersion.swift` | Compares versions by number and reads one from an Info.plist |
+| `UpdateRow.swift` | The row in Settings: up to date, available, downloading or failed, with its buttons |
+| `App+Updates.swift` | The command in the Tert menu |
 
 ### Import/ (no UI)
 | File | What it does |
@@ -178,14 +186,19 @@ Where each piece of Tert lives. Paths are under `Tert/` unless they start elsewh
 | `Tests/ZoomCalculatorTests.swift` | Page, width and spread calculations |
 | `Tests/LaTeXTests.swift` | Source fallback and size limits, plus project isolation and rendering when pdfLaTeX is installed |
 | `Tests/TertTests.swift` | Split and restore, two files and the library, floating controls, imports, EPUB order |
+| `Tests/UpdateTests.swift` | Comparing versions, what stays on offer, and that the published version is the app's own. No network |
 | `Tests/LibraryTests.swift` | The reading history, cover layout, pins, folders and find |
 | `Tests/HeadingFinderTests.swift` | Which lines count as headings, and which don't |
 | `Tools/Icon.swift` | Renders the icon's two layer images (`Panes.png`, `Panes-Dark.png`) from the emblem; the icon's pane colors live here |
 | `Tools/guide.py` | Generates the sample PDF (ReportLab) |
+| `Tools/release.sh` | Builds, signs and packs the disk image, and publishes it with `--publish` |
+| `Tools/InstallerBackground.swift` | The picture behind the icons in the disk image |
 
 ## Recipes
 
 **Add a setting.** Add a property to `Preferences` with a key and default, calling `changed()` in the setter. Add a row in `SettingsWindowController` (`SettingsGroup.addRow`) and refresh it in its `refresh()`. Make the app react in `Reader+Preferences.applyPreferences()` (or read the value where it's needed at creation time). Add the key to Docs/DATA_FLOW.md.
+
+**Publish a version.** Follow [RELEASING.md](RELEASING.md).
 
 **Add a toolbar button.** Create the `Button` in `Reader.swift` with an SF Symbol and a tooltip that names the shortcut, add it to `navGroup` or `viewGroup` in `setUpHeader()` (`Reader+Controls.swift`) and give it a slot in `HeaderLayout.swift`. `placeHeader()` (`Reader+Layout.swift`) puts the button there.
 

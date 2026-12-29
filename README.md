@@ -6,7 +6,19 @@ Tert (Armenian *թերթ*, "sheet, leaf of paper") is a minimalist document read
 
 Built with Swift, AppKit and PDFKit. Tert runs on macOS 14 or later and requires no additional software. Typesetting LaTeX uses an optional local TeX installation.
 
-## Get started
+## Install
+
+Tert runs on macOS 14 or later, on Apple silicon and Intel.
+
+1. [Download Tert.dmg](https://github.com/artush6/Tert/releases/latest/download/Tert.dmg).
+2. Open it and drag Tert into Applications.
+3. Open Tert and choose **Help → First Pages** for a sample.
+
+Tert isn't notarized yet. The first time you open it, macOS may say it can't verify the app: open **System Settings → Privacy & Security** and choose **Open Anyway**. You only do this once.
+
+Tert looks for a new version once a day by reading the version number in this repository. Nothing about you or your documents is sent, and nothing installs by itself. When there is a new version, a small button appears at the top right. It opens Settings, where you can download it. Quit Tert, open the new disk image and drag it into Applications. Your settings, tabs and library stay. To stop the checks, turn off **Settings → Updates → Check once a day**.
+
+## Build from source
 
 Clone the repository on a Mac with Xcode 26 or later. The project was tested with Xcode 27.3.
 
@@ -114,6 +126,7 @@ Open **Tert → Settings…** (⌘,). Changes apply immediately and are kept bet
 - **Tab bar**: *Compact* sizes each tab to its title; *Wide* lets the tabs share the whole bar.
 - **Layout for new tabs**: the layout a newly opened document starts in.
 - **Space between pages** and **Space between thumbnails**: narrow, regular or wide. The space between pages is under the Layout button as well.
+- **Updates**: whether there is a new version, and **Check once a day**, on by default. See [Install](#install).
 
 ## File support
 

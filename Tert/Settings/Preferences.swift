@@ -32,6 +32,11 @@ enum Preferences {
         get { store.object(forKey: "restoreTabs") as? Bool ?? true }
         set { store.set(newValue, forKey: "restoreTabs"); changed() }
     }
+    /// Look for a new version once a day. Key `checkForUpdates`.
+    static var checkForUpdates: Bool {
+        get { store.object(forKey: "checkForUpdates") as? Bool ?? true }
+        set { store.set(newValue, forKey: "checkForUpdates"); changed() }
+    }
     /// Compact or wide tab bar. Key `tabBarStyle`.
     static var tabBarStyle: TabBarStyle {
         get { store.string(forKey: "tabBarStyle").flatMap(TabBarStyle.init) ?? .compact }

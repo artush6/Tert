@@ -52,6 +52,10 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 - Closing a window while others are open discards its ordinary tabs, as closing them one by one would. Named groups stay available in the others.
 - Each group restores the selected tab, page, manual zoom or fit, layout, split shape and active side. Exact scroll points stay in memory only. Missing and locked documents are skipped. Their panes close and the remaining ones keep their own data. Finder opens run after loading the initial group.
 
+## Looking for a new version
+
+Eight seconds after launch and then every hour, `UpdateChecker.checkIfDue()` looks at the setting and the time of the last answer. Once a day it downloads one public file, `Tert/Resources/Info.plist` on `main`, from raw.githubusercontent.com. GitHub sees what any web server sees: the IP address, and `Tert/<version>` as the name of the app. No identifier and nothing about documents is sent. A higher version is stored and offered until it is installed. A failed check changes nothing that is stored and is tried again an hour later. **Download** opens `releases/latest/download/Tert.dmg` in the browser.
+
 ## What is stored
 
 ### UserDefaults (`local.artush.LeafReader`)
@@ -64,6 +68,9 @@ Settings window control → `Preferences.<setting> = value` → written to `User
 | `defaultLayout` | String | `Preferences` | Layout for new tabs, stored as its display name (`ReadingLayout` raw value, e.g. `Vertical Scroll`, the default) |
 | `pageGap` | Double | `Preferences` | Points between pages: 8, 24 (default) or 48 |
 | `previewGap` | Double | `Preferences` | Points between thumbnails: 4, 14 (default) or 28 |
+| `checkForUpdates` | Bool | `Preferences` | Look for a new version once a day (default on) |
+| `lastUpdateCheck` | Date | `UpdateChecker.swift` | When GitHub last answered |
+| `latestVersion` | String | `UpdateChecker.swift` | The version it published then |
 | `sidebarOpen` | Bool | `Preferences` | Whether the side bar was last open or closed by hand (default open). Used by new windows. Closing by itself in a narrow window doesn't change it |
 | `previewWidth` | Double | `Reader.swift` | Side bar width, 206 to 420 points, set by dragging its edge. The name dates from when it only held thumbnails |
 | `readingHistory` | [Dictionary] | `ReadingHistory.swift` | Opened documents, newest first, at most 300: `path` and, when known, `aspect` (width over height of the first page). Filled once from the macOS list, the last session and the pins when the key is missing |

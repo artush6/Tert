@@ -1,6 +1,6 @@
 # Tert: rules for coding agents
 
-Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, a side bar with contents and thumbnails, and a library of every document you opened. No required third-party dependencies, no network, no backend. LaTeX previews can use a locally installed pdfLaTeX.
+Tert is a native macOS document reader (Swift, AppKit, PDFKit). It opens PDFs and converts text, rich text, LaTeX, EPUB and images into PDFs on the fly, with tabs, splits of up to six panes, drag and drop, a side bar with contents and thumbnails, and a library of every document you opened. No required third-party dependencies, no backend. The only network request is the daily look for a new version. LaTeX previews can use a locally installed pdfLaTeX.
 
 This file holds the rules for anyone, human or agent, changing the code. `CLAUDE.md` only imports it. The explanations live in `Docs/`:
 
@@ -9,6 +9,7 @@ This file holds the rules for anyone, human or agent, changing the code. `CLAUDE
 | [Docs/ARCHITECTURE.md](Docs/ARCHITECTURE.md) | How the app is put together: window, reader, panes, chrome, settings, threads, build |
 | [Docs/CODEBASE_MAP.md](Docs/CODEBASE_MAP.md) | Which file does what, and recipes for common changes |
 | [Docs/DATA_FLOW.md](Docs/DATA_FLOW.md) | What happens when a file opens, and everything Tert stores |
+| [Docs/RELEASING.md](Docs/RELEASING.md) | How a new version gets to people, and how to notarize it |
 | [Docs/DECISIONS.md](Docs/DECISIONS.md) | Why things are the way they are, and what not to undo lightly |
 
 ## Write Swift the owner can change alone
@@ -84,6 +85,7 @@ Run from the repository root. Xcode 26 or later (tested with 27.3). The app targ
 | Build | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' build` |
 | Test (XCTest, `Tests/`) | `xcodebuild -project Tert.xcodeproj -scheme Tert -destination 'platform=macOS' test` |
 | Release build | `xcodebuild -project Tert.xcodeproj -scheme Tert -configuration Release -derivedDataPath DerivedData build` (app at `DerivedData/Build/Products/Release/Tert.app`) |
+| Disk image (`Build/Tert.dmg`), and with `--publish` a GitHub release. Read [Docs/RELEASING.md](Docs/RELEASING.md) first | `Tools/release.sh` |
 | Regenerate the app icon (overwrites `Panes.png` and `Panes-Dark.png` in `TertIcon.icon/Assets`) | `cat Tert/Brand/Emblem.swift Tools/Icon.swift > /tmp/icon.swift && swift /tmp/icon.swift` |
 | Regenerate the sample PDF | `python3 Tools/guide.py` (needs ReportLab, e.g. from a venv: `python3 -m venv /tmp/rl && /tmp/rl/bin/pip install reportlab && /tmp/rl/bin/python Tools/guide.py`) |
 
@@ -102,12 +104,13 @@ Tert/
   Marks/        The lines at the right edge of the pages that open into a list of places to go
   Library/      The library: covers of recent, pinned and grouped-by-folder documents, find, and ReadingHistory (what was opened)
   Settings/     Preferences (every stored setting) and the Settings window
+  Updates/      Looking for a new version on GitHub, and the row in Settings that offers it
   Import/       Turning files into PDFDocuments (Importer, EPUB, LaTeX) and finding their contents (outline or headings); no UI
   Design/       Shared look and feel: colors, motion, shape, floating shapes, buttons, panels, menus
   Brand/        The split-page mark (Emblem) and its header icon (Mark); also used to render the icon
   Resources/    Info.plist, the sample PDF, the icon (TertIcon.icon)
-Tests/          Reader, library, headings, layout, controls, contents, zoom, reading position, split, drop, tab group, windows, icon and LaTeX tests plus the EPUB fixture
-Tools/          Icon renderer and sample-PDF generator (not part of the app)
+Tests/          Reader, library, headings, layout, controls, contents, zoom, reading position, split, drop, tab group, windows, icon, update and LaTeX tests plus the EPUB fixture
+Tools/          Icon renderer, sample-PDF generator, release script and the picture in its disk image (not part of the app)
 Docs/           These docs and the README screenshot
 CHANGELOG.md    What changed for users in each version
 project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked in
@@ -136,6 +139,7 @@ project.yml     XcodeGen spec; Tert.xcodeproj is generated from it and checked i
 - Keep the screen quiet: icons without words in the header, names in tooltips, no explanatory text where the control is clear.
 - Colors come from `Design/Palette.swift`; don't hard-code new grays.
 - The look is flat and white: one `canvas` color behind everything, thin lines between areas, gray fills for what is selected. Don't add glass, blur or gray bars. Controls over the pages use `Design/Floating.swift`; see Docs/DECISIONS.md #22.
+- The version is written once, in `project.yml` (`CFBundleShortVersionString`). Pushing a higher one to `main` tells every installed copy about it, so raise it only together with a release.
 - After adding or moving files run `xcodegen generate`, or the new file is not compiled.
 - Never rename persisted identifiers: the bundle id `local.artush.LeafReader`, the window autosave name `Leaf.Reader` and the UserDefaults keys still carry the app's old name on purpose (Docs/DECISIONS.md #10). Changing them wipes people's settings, pins, open tabs and recent files.
 
